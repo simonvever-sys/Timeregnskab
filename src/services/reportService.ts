@@ -1,0 +1,14 @@
+import type { Profile, TimeEntry } from '../types';
+import { addDays, dateKey, getISOWeek, startOfISOWeek } from '../utils/date';
+import { getMonthSummary, getWeekSummary, type PeriodSummary } from './periodService';
+
+export interface ReportDay { date:string; entry:TimeEntry|null }
+export interface WeeklyReport extends PeriodSummary { type:'week'; weekNumber:number; startDate:string; endDate:string; days:ReportDay[] }
+export interface MonthlyReport extends PeriodSummary { type:'month'; year:number; month:number; days:ReportDay[] }
+const hours=(value:number)=>value.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:2});
+const signed=(value:number)=>`${value>0?'+':''}${hours(value)}`;
+const dayText=(day:ReportDay)=>{const label=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(`${day.date}T12:00:00`));return day.entry?`${label}: ${day.entry.startTime}–${day.entry.endTime} – ${hours(day.entry.calculatedHours)} timer`:''};
+export function createWeeklyReport(entries:TimeEntry[],profile:Pick<Profile,'weekly_hours'|'work_days'>,anchor:Date):WeeklyReport{const start=startOfISOWeek(anchor);const days=Array.from({length:7},(_,i)=>{const date=dateKey(addDays(start,i));return{date,entry:entries.find(entry=>entry.date===date)??null}});const summary=getWeekSummary(entries,profile,start);return{type:'week',weekNumber:getISOWeek(anchor),startDate:dateKey(start),endDate:dateKey(addDays(start,6)),days,...summary}}
+export function createMonthlyReport(entries:TimeEntry[],profile:Pick<Profile,'weekly_hours'|'work_days'>,year:number,month:number,today=new Date()):MonthlyReport{const count=new Date(year,month+1,0).getDate();const days=Array.from({length:count},(_,i)=>{const date=dateKey(new Date(year,month,i+1));return{date,entry:entries.find(entry=>entry.date===date)??null}});return{type:'month',year,month,days,...getMonthSummary(entries,profile,year,month,today)}}
+export function weeklyReportText(report:WeeklyReport):string{return[`UGE ${report.weekNumber} / ${report.startDate.slice(0,4)}`,`${report.startDate} – ${report.endDate}`,'',...report.days.filter(day=>day.entry).map(dayText),'',`I alt: ${hours(report.registeredHours)} timer`,`Forventet: ${hours(report.expectedHours)} timer`,`Difference: ${signed(report.difference)} timer`].join('\n')}
+export function monthlyReportText(report:MonthlyReport):string{const title=new Intl.DateTimeFormat('da-DK',{month:'long',year:'numeric'}).format(new Date(report.year,report.month,1));return[`Månedsregnskab – ${title}`,'',`Registrerede arbejdsdage: ${report.registeredDays}`,`Manglende registreringer: ${report.missingWorkDays}`,`Registrerede timer: ${hours(report.registeredHours)}`,`Forventede timer: ${hours(report.expectedHours)}`,`Difference: ${signed(report.difference)} timer`,'',...report.days.filter(day=>day.entry).map(dayText)].join('\n')}

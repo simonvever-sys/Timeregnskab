@@ -1,0 +1,7 @@
+export interface UserProfile { id: string; email: string; name: string; avatarUrl?: string; createdAt: string; }
+export interface Profile { id: string; full_name: string; workplace: string; email: string; accent_color: string; theme: 'light' | 'dark' | 'system'; setup_completed: boolean; usual_start_time: string; usual_end_time: string; weekly_hours: number; work_days: number[]; manager_email: string; created_at: string; updated_at: string; }
+export interface TimeEntry { id: string; userId: string; date: string; startTime: string; endTime: string; calculatedHours: number; notes: string; createdAt: string; updatedAt: string; }
+export interface WorkSettings { userId: string; dailyTargetHours: number; weekStartsOn: 0 | 1; accentColor: string; }
+export interface Report { id: string; userId: string; period: 'week' | 'month'; from: string; to: string; totalHours: number; targetHours: number; }
+export interface NotificationSettings { userId: string; remindersEnabled: boolean; reminderTime: string; }
+export interface ReminderSettings { userId:string; enabled:boolean; firstReminderMinutes:number; repeatIntervalMinutes:number; maxReminders:number; createdAt:string; updatedAt:string; }
