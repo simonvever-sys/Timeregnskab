@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
+import { applyAppearance, saveAppearance } from '../utils/appearance';
 
 interface AuthContextValue { session: Session | null; user: User | null; profile: Profile | null; loading: boolean; configured: boolean; refreshProfile: () => Promise<void>; signOut: () => Promise<void>; }
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -29,6 +30,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => { if (session) void refreshProfile(); }, [session]);
+  useLayoutEffect(() => {
+    if (!profile) return;
+    const appearance = { theme: profile.theme, accentColor: profile.accent_color };
+    applyAppearance(appearance);
+    saveAppearance(appearance);
+  }, [profile]);
   const value = useMemo(() => ({ session, user: session?.user ?? null, profile, loading, configured: Boolean(supabase), refreshProfile, signOut: async () => { if (supabase) await supabase.auth.signOut(); } }), [session, profile, loading]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

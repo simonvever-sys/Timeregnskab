@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import './styles/global.css';
+import './styles/responsive.css';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute, PublicRoute, SetupRoute } from './components/RouteGuards';
 import { Layout } from './components/Layout';
