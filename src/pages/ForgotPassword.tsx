@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { describeAuthError } from '../services/authErrors';
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -23,8 +24,8 @@ export function ForgotPassword() {
       });
       return setError(
         import.meta.env.DEV
-          ? `Der kunne ikke sendes en nulstillingsmail. ${details}`
-          : 'Der kunne ikke sendes en nulstillingsmail.',
+          ? `${describeAuthError(requestError)} (${details})`
+          : describeAuthError(requestError),
       );
     }
     setSent(true);
