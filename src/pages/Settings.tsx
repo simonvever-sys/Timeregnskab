@@ -1,19 +1,402 @@
-import { Bell, Check, ExternalLink, LogOut, Moon, Monitor, Palette, Sun } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, ExternalLink, LogOut, TriangleAlert } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AccentPicker, ThemePicker } from '../components/AppearancePicker';
 import { PageHeader } from '../components/PageHeader';
+import { WorkDaysPicker } from '../components/WorkDaysPicker';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
+import {
+  detectNotificationBasics,
+  getNotificationMessage,
+  type NotificationDiagnostics,
+} from '../services/notificationDiagnostics';
+import { PushDevice } from '../components/PushDevice';
 import { getReminderSettings, saveReminderSettings } from '../services/notificationService';
-import { detectNotificationBasics, getNotificationMessage, type NotificationDiagnostics } from '../services/notificationDiagnostics';
 import { updateProfile } from '../services/profileService';
 import { validReminderSettings } from '../services/reminderPlanner';
-import { supabase } from '../lib/supabase';
+import { applyAppearance, type AppearancePreferences, type ThemePreference } from '../utils/appearance';
 import '../styles/settings.css';
 
-const days=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag','Søndag'];
-const colors=[['Blå','#4f46e5'],['Grøn','#16a34a'],['Lilla','#9333ea'],['Orange','#ea580c'],['Rød','#dc2626']];
-export function Settings(){const{user,profile,signOut,refreshProfile}=useAuth();const navigate=useNavigate();const[form,setForm]=useState({name:'',workplace:'',email:'',weekly:'37',days:[1,2,3,4,5],theme:'system' as 'light'|'dark'|'system',color:'#4f46e5',manager:''});const[enabled,setEnabled]=useState(false);const[first,setFirst]=useState(15);const[repeat,setRepeat]=useState(60);const[max,setMax]=useState(3);const[diagnostics,setDiagnostics]=useState<NotificationDiagnostics|null>(null);const[message,setMessage]=useState('');const[error,setError]=useState('');
- useEffect(()=>{if(profile)setForm({name:profile.full_name,workplace:profile.workplace,email:profile.email||user?.email||'',weekly:String(profile.weekly_hours),days:profile.work_days,theme:profile.theme,color:profile.accent_color,manager:profile.manager_email});if(user)getReminderSettings(user.id).then(s=>{setEnabled(s.enabled);setFirst(s.firstReminderMinutes);setRepeat(s.repeatIntervalMinutes);setMax(s.maxReminders)}).catch(()=>setError('Påmindelsesindstillinger kunne ikke hentes.'));const basics=detectNotificationBasics();if(basics.serviceWorkerSupported)navigator.serviceWorker.getRegistration().then(reg=>setDiagnostics({...basics,serviceWorkerRegistered:Boolean(reg),message:getNotificationMessage(basics)}));else setDiagnostics({...basics,serviceWorkerRegistered:false,message:getNotificationMessage(basics)})},[profile,user]);
- useEffect(()=>{document.documentElement.style.setProperty('--accent',form.color);document.documentElement.style.setProperty('--accent-soft',`${form.color}18`);if(form.theme==='dark')document.documentElement.dataset.theme='dark';else if(form.theme==='light')document.documentElement.dataset.theme='light';else delete document.documentElement.dataset.theme},[form.color,form.theme]);const set=(key:string,value:string)=>setForm(f=>({...f,[key]:value}));const toggleDay=(day:number)=>setForm(f=>({...f,days:f.days.includes(day)?f.days.filter(d=>d!==day):[...f.days,day].sort()}));
- async function save(){setError('');setMessage('');if(!form.name.trim()||!form.workplace.trim())return setError('Navn og arbejdsplads skal udfyldes.');if(!form.email.trim())return setError('E-mail skal udfyldes.');if(!form.days.length)return setError('Vælg mindst én arbejdsdag.');if(!validReminderSettings(first,repeat,max))return setError('Påmindelsesindstillingerne er ugyldige.');if(!user)return;try{if(form.email.trim()!==user.email){if(!supabase)throw new Error('Supabase er ikke konfigureret.');const{error:authError}=await supabase.auth.updateUser({email:form.email.trim()});if(authError)throw authError}await updateProfile(user.id,{full_name:form.name.trim(),workplace:form.workplace.trim(),email:form.email.trim(),weekly_hours:Number(form.weekly),work_days:form.days,theme:form.theme,accent_color:form.color,manager_email:form.manager.trim()});await saveReminderSettings(user.id,{enabled,firstReminderMinutes:first,repeatIntervalMinutes:repeat,maxReminders:max});await refreshProfile();setMessage('Ændringer gemt')}catch(err){setError((err as Error).message||'Ændringerne kunne ikke gemmes.')}}async function enableNotifications(){setError('');if(!diagnostics?.apiSupported)return setError(getNotificationMessage(diagnostics??{apiSupported:false,secureContext:false,permission:'unsupported',serviceWorkerSupported:false}));if(!diagnostics.secureContext)return setError(diagnostics.message);const result=await Notification.requestPermission();const basics=detectNotificationBasics();setDiagnostics({...basics,serviceWorkerRegistered:diagnostics.serviceWorkerRegistered,message:getNotificationMessage({...basics})});if(result!=='granted')return setError(getNotificationMessage({...basics,permission:result}));setEnabled(true)}async function logout(){await signOut();navigate('/login')}
- return <section className="page"><PageHeader title="Indstillinger" description="Opdatér dine oplysninger, arbejdstid, udseende og påmindelser."/><div className="settings-card"><h2>Profil</h2><div className="settings-fields"><label>Fulde navn<input value={form.name} onChange={e=>set('name',e.target.value)}/></label><label>Arbejdsplads<input value={form.workplace} onChange={e=>set('workplace',e.target.value)}/></label><label>E-mail<input type="email" value={form.email} onChange={e=>set('email',e.target.value)}/></label></div></div><div className="settings-card"><h2><Palette size={19}/> Udseende</h2><div className="theme-options">{([['light','Light',Sun],['dark','Dark',Moon],['system','System',Monitor]] as const).map(([value,label,Icon])=><button type="button" className={form.theme===value?'choice selected':'choice'} onClick={()=>setForm(f=>({...f,theme:value}))}><Icon size={18}/>{label}</button>)}</div><div className="color-options">{colors.map(([label,color])=><button type="button" aria-label={label} className={form.color===color?'color-choice selected':'color-choice'} style={{background:color}} onClick={()=>set('color',color)}>{form.color===color&&<Check size={17}/>}</button>)}</div></div><div className="settings-card"><h2>Arbejdstid</h2><label>Ugentlige arbejdstimer<input type="number" min="1" max="168" value={form.weekly} onChange={e=>set('weekly',e.target.value)}/></label><fieldset><legend>Arbejdsdage</legend><div className="day-options">{days.map((day,i)=><label className="day-option" key={day}><input type="checkbox" checked={form.days.includes(i+1)} onChange={()=>toggleDay(i+1)}/><span>{day}</span></label>)}</div></fieldset></div><div className="settings-card"><h2>Regnskab</h2><label>Modtager af uge- og månedsregnskab <span className="optional">(fælles modtager)</span><input type="email" value={form.manager} onChange={e=>set('manager',e.target.value)} placeholder="chef@eksempel.dk"/></label><p className="settings-help">Den nuværende profilmodel har ét fælles modtagerfelt, som bruges af begge rapporter.</p></div><div className="settings-card"><div className="settings-title"><div><h2><Bell size={19}/> Påmindelser</h2><p>Påmindelser efter normal sluttid på valgte arbejdsdage.</p></div><button type="button" className={enabled?'toggle on':'toggle'} role="switch" aria-checked={enabled} onClick={()=>enabled?setEnabled(false):void enableNotifications()}><span/></button></div><div className="permission-status">{diagnostics?<>{diagnostics.permission==='granted'?<Check size={16}/>:<>⚠</>} {diagnostics.message}</>: 'Kontrollerer notifikationer…'}</div><div className="settings-fields"><label>Første påmindelse <span className="optional">minutter efter sluttid</span><input type="number" min="1" max="720" value={first} onChange={e=>setFirst(Number(e.target.value))}/></label><label>Gentag hver <span className="optional">minutter</span><input type="number" min="1" max="1440" value={repeat} onChange={e=>setRepeat(Number(e.target.value))}/></label><label>Maksimalt antal påmindelser<input type="number" min="1" max="10" value={max} onChange={e=>setMax(Number(e.target.value))}/></label></div></div>{error&&<p className="form-error" role="alert">{error}</p>}{message&&<p className="success-message" role="status">{message}</p>}<button className="primary-button full" onClick={save}>Gem ændringer</button><div className="settings-info"><strong>Installer Timeregnskab</strong><p>På iPhone/iPad: tryk Del → Føj til hjemmeskærm. På desktop og Android: brug installationsikonet i adresselinjen, hvis det vises.</p><a href="https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API" target="_blank" rel="noreferrer">Læs om browserbegrænsninger <ExternalLink size={14}/></a></div><div className="settings-card account-actions"><button className="secondary-button" onClick={logout}><LogOut size={17}/> Log ud</button></div></section>}
+interface SettingsForm {
+  name: string;
+  workplace: string;
+  email: string;
+  start: string;
+  end: string;
+  weekly: string;
+  days: number[];
+  theme: ThemePreference;
+  color: string;
+  manager: string;
+}
+
+const EMPTY_FORM: SettingsForm = {
+  name: '',
+  workplace: '',
+  email: '',
+  start: '08:00',
+  end: '16:00',
+  weekly: '37',
+  days: [1, 2, 3, 4, 5],
+  theme: 'system',
+  color: '#4f46e5',
+  manager: '',
+};
+
+function SettingsSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="settings-section" aria-labelledby={id}>
+      <div className="settings-section__head">
+        <h2 id={id}>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      <div className="settings-section__body">{children}</div>
+    </section>
+  );
+}
+
+export function Settings() {
+  const { user, profile, signOut, refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState<SettingsForm>(EMPTY_FORM);
+  const [enabled, setEnabled] = useState(false);
+  const [first, setFirst] = useState(15);
+  const [repeat, setRepeat] = useState(60);
+  const [max, setMax] = useState(3);
+  const [diagnostics, setDiagnostics] = useState<NotificationDiagnostics | null>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const savedAppearance = useRef<AppearancePreferences | null>(null);
+
+  const set = <K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  useEffect(() => {
+    if (profile) {
+      savedAppearance.current = { theme: profile.theme, accentColor: profile.accent_color };
+      setForm({
+        name: profile.full_name,
+        workplace: profile.workplace,
+        email: profile.email || user?.email || '',
+        start: profile.usual_start_time.slice(0, 5),
+        end: profile.usual_end_time.slice(0, 5),
+        weekly: String(profile.weekly_hours),
+        days: profile.work_days,
+        theme: profile.theme,
+        color: profile.accent_color,
+        manager: profile.manager_email,
+      });
+    }
+    if (user) {
+      getReminderSettings(user.id)
+        .then((s) => {
+          setEnabled(s.enabled);
+          setFirst(s.firstReminderMinutes);
+          setRepeat(s.repeatIntervalMinutes);
+          setMax(s.maxReminders);
+        })
+        .catch(() => setError('Påmindelsesindstillinger kunne ikke hentes.'));
+    }
+    const basics = detectNotificationBasics();
+    if (basics.serviceWorkerSupported) {
+      navigator.serviceWorker.getRegistration().then((reg) =>
+        setDiagnostics({
+          ...basics,
+          serviceWorkerRegistered: Boolean(reg),
+          message: getNotificationMessage(basics),
+        }),
+      );
+    } else {
+      setDiagnostics({ ...basics, serviceWorkerRegistered: false, message: getNotificationMessage(basics) });
+    }
+  }, [profile, user]);
+
+  // Preview theme + accent while choosing; put the saved look back if the user leaves without saving.
+  useEffect(() => {
+    applyAppearance({ theme: form.theme, accentColor: form.color });
+  }, [form.color, form.theme]);
+  useEffect(
+    () => () => {
+      if (savedAppearance.current) applyAppearance(savedAppearance.current);
+    },
+    [],
+  );
+
+  async function save() {
+    setError('');
+    setMessage('');
+    if (!form.name.trim() || !form.workplace.trim()) return setError('Navn og arbejdsplads skal udfyldes.');
+    if (!form.email.trim()) return setError('E-mail skal udfyldes.');
+    if (!form.start || !form.end || form.start >= form.end)
+      return setError('Normal sluttid skal være efter starttid.');
+    if (!form.days.length) return setError('Vælg mindst én arbejdsdag.');
+    if (!validReminderSettings(first, repeat, max))
+      return setError('Påmindelsesindstillingerne er ugyldige.');
+    if (!user) return;
+    setSaving(true);
+    try {
+      if (form.email.trim() !== user.email) {
+        if (!supabase) throw new Error('Supabase er ikke konfigureret.');
+        const { error: authError } = await supabase.auth.updateUser({ email: form.email.trim() });
+        if (authError) throw authError;
+      }
+      await updateProfile(user.id, {
+        full_name: form.name.trim(),
+        workplace: form.workplace.trim(),
+        email: form.email.trim(),
+        usual_start_time: form.start,
+        usual_end_time: form.end,
+        ...(profile?.timezone !== undefined && {
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || profile.timezone,
+        }),
+        weekly_hours: Number(form.weekly),
+        work_days: form.days,
+        theme: form.theme,
+        accent_color: form.color,
+        manager_email: form.manager.trim(),
+      });
+      await saveReminderSettings(user.id, {
+        enabled,
+        firstReminderMinutes: first,
+        repeatIntervalMinutes: repeat,
+        maxReminders: max,
+      });
+      await refreshProfile();
+      setMessage('Ændringerne er gemt.');
+    } catch (err) {
+      setError((err as Error).message || 'Ændringerne kunne ikke gemmes.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function enableNotifications() {
+    setError('');
+    if (!diagnostics?.apiSupported)
+      return setError(
+        getNotificationMessage(
+          diagnostics ?? {
+            apiSupported: false,
+            secureContext: false,
+            permission: 'unsupported',
+            serviceWorkerSupported: false,
+          },
+        ),
+      );
+    if (!diagnostics.secureContext) return setError(diagnostics.message);
+    const result = await Notification.requestPermission();
+    const basics = detectNotificationBasics();
+    setDiagnostics({
+      ...basics,
+      serviceWorkerRegistered: diagnostics.serviceWorkerRegistered,
+      message: getNotificationMessage({ ...basics }),
+    });
+    if (result !== 'granted') return setError(getNotificationMessage({ ...basics, permission: result }));
+    setEnabled(true);
+  }
+
+  async function logout() {
+    await signOut();
+    navigate('/login');
+  }
+
+  return (
+    <section className="page settings">
+      <PageHeader
+        title="Indstillinger"
+        description="Dine oplysninger, arbejdstid, udseende og påmindelser."
+      />
+
+      <SettingsSection id="s-profile" title="Profil">
+        <label>
+          Fulde navn
+          <input value={form.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" />
+        </label>
+        <label>
+          Arbejdsplads
+          <input value={form.workplace} onChange={(e) => set('workplace', e.target.value)} />
+        </label>
+        <label>
+          E-mail
+          <input
+            type="email"
+            value={form.email}
+            onChange={(e) => set('email', e.target.value)}
+            autoComplete="email"
+          />
+        </label>
+      </SettingsSection>
+
+      <SettingsSection
+        id="s-work"
+        title="Arbejdstid"
+        description="Bruges til forslag, påmindelser og beregning af norm."
+      >
+        <div className="two-fields">
+          <label>
+            Møder normalt kl.
+            <input type="time" value={form.start} onChange={(e) => set('start', e.target.value)} />
+          </label>
+          <label>
+            Går normalt hjem kl.
+            <input type="time" value={form.end} onChange={(e) => set('end', e.target.value)} />
+          </label>
+        </div>
+        <label>
+          Timer pr. uge
+          <input
+            type="number"
+            min="1"
+            max="168"
+            step="0.5"
+            value={form.weekly}
+            onChange={(e) => set('weekly', e.target.value)}
+          />
+        </label>
+        <div className="field-group">
+          <span className="field-label">Arbejdsdage</span>
+          <WorkDaysPicker value={form.days} onChange={(days) => set('days', days)} />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection id="s-report" title="Regnskab" description="Modtager af både uge- og månedsregnskab.">
+        <label>
+          Chefens e-mail
+          <input
+            type="email"
+            value={form.manager}
+            onChange={(e) => set('manager', e.target.value)}
+            placeholder="chef@eksempel.dk"
+            autoComplete="off"
+          />
+        </label>
+      </SettingsSection>
+
+      <SettingsSection id="s-look" title="Udseende">
+        <div className="field-group">
+          <span className="field-label">Tema</span>
+          <ThemePicker value={form.theme} onChange={(theme) => set('theme', theme)} />
+        </div>
+        <div className="field-group">
+          <span className="field-label">Accentfarve</span>
+          <AccentPicker value={form.color} onChange={(color) => set('color', color)} />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        id="s-remind"
+        title="Påmindelser"
+        description="Får du en påmindelse efter arbejdstid, hvis dagen ikke er registreret."
+      >
+        <div className="switch-row">
+          <span id="reminder-switch-label">Send påmindelser</span>
+          <button
+            type="button"
+            className={enabled ? 'switch is-on' : 'switch'}
+            role="switch"
+            aria-checked={enabled}
+            aria-labelledby="reminder-switch-label"
+            onClick={() => (enabled ? setEnabled(false) : void enableNotifications())}
+          >
+            <span />
+          </button>
+        </div>
+        <p
+          className={diagnostics?.permission === 'granted' ? 'permission-status is-ok' : 'permission-status'}
+        >
+          {diagnostics ? (
+            <>
+              {diagnostics.permission === 'granted' ? (
+                <Check size={16} aria-hidden="true" />
+              ) : (
+                <TriangleAlert size={16} aria-hidden="true" />
+              )}
+              {diagnostics.message}
+            </>
+          ) : (
+            'Kontrollerer notifikationer…'
+          )}
+        </p>
+        {user && <PushDevice userId={user.id} />}
+        <div className="two-fields">
+          <label>
+            Første påmindelse
+            <input
+              type="number"
+              min="1"
+              max="720"
+              value={first}
+              onChange={(e) => setFirst(Number(e.target.value))}
+            />
+            <span className="field-hint">minutter efter sluttid</span>
+          </label>
+          <label>
+            Gentag hver
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              value={repeat}
+              onChange={(e) => setRepeat(Number(e.target.value))}
+            />
+            <span className="field-hint">minutter</span>
+          </label>
+        </div>
+        <label>
+          Højst
+          <input
+            type="number"
+            min="1"
+            max="10"
+            value={max}
+            onChange={(e) => setMax(Number(e.target.value))}
+          />
+          <span className="field-hint">påmindelser pr. dag</span>
+        </label>
+      </SettingsSection>
+
+      <SettingsSection id="s-account" title="Konto">
+        <button type="button" className="secondary-button" onClick={logout}>
+          <LogOut size={17} aria-hidden="true" /> Log ud
+        </button>
+        <a
+          className="text-link"
+          href="https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Om notifikationer i browsere <ExternalLink size={14} aria-hidden="true" />
+        </a>
+      </SettingsSection>
+
+      <div className="settings__save">
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {message && (
+          <p className="success-message" role="status">
+            <Check size={17} aria-hidden="true" />
+            {message}
+          </p>
+        )}
+        <button className="primary-button full" onClick={save} disabled={saving}>
+          {saving ? 'Gemmer…' : 'Gem ændringer'}
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -17,4 +17,8 @@ export function SetupRoute() {
   if (profile && !needsSetup(profile.setup_completed)) return <Navigate to="/" replace />;
   return <Outlet />;
 }
-export function PublicRoute() { const { user, loading } = useAuth(); if (loading) return <div className="screen-state">Indlæser…</div>; return user ? <Navigate to="/" replace /> : <Outlet />; }
+export function PublicRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="screen-state">Indlæser…</div>;
+  return user ? <Navigate to="/" replace /> : <Outlet />;
+}

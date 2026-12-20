@@ -1,11 +1,195 @@
-import { ArrowRight, Clock3, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Pencil } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { PageHeader } from '../components/PageHeader';
+import { DayBar } from '../components/DayBar';
+import { WeekBars, type WeekBarDay } from '../components/WeekBars';
 import { useAuth } from '../context/AuthContext';
-import { getEntriesForWeek, getTodayEntry } from '../services/timeEntryService';
 import { getMonthSummary, getWeekSummary } from '../services/periodService';
-import { addDays, dateKey, formatDanishDate, startOfISOWeek, toLocalDateString } from '../utils/date';
+import { createEntry, getEntriesForWeek } from '../services/timeEntryService';
 import type { TimeEntry } from '../types';
-const fmt=(n:number)=>n.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:2});
-export function Dashboard(){const{user,profile}=useAuth();const[today,setToday]=useState<TimeEntry|null>(null);const[week,setWeek]=useState({registeredHours:0,expectedHours:0,difference:0});const[month,setMonth]=useState({registeredHours:0,expectedHours:0,difference:0});const now=new Date();const todayKey=toLocalDateString(now);useEffect(()=>{if(!user||!profile)return;const weekStart=startOfISOWeek(now);const monthStart=new Date(now.getFullYear(),now.getMonth(),1);getTodayEntry(user.id,todayKey).then(setToday).catch(()=>{});getEntriesForWeek(user.id,dateKey(weekStart),dateKey(addDays(weekStart,6))).then(es=>setWeek(getWeekSummary(es,profile,weekStart))).catch(()=>{});getEntriesForWeek(user.id,dateKey(monthStart),todayKey).then(es=>setMonth(getMonthSummary(es,profile,now.getFullYear(),now.getMonth(),now))).catch(()=>{})},[user,profile,todayKey]);return <section className="page"><PageHeader eyebrow={formatDanishDate(todayKey)} title={`God dag${profile?.full_name?`, ${profile.full_name.split(' ')[0]}`:''}`} description="Få dagens timer registreret på få sekunder."/><div className="hero-card"><div><span className="card-kicker"><Sparkles size={15}/> Dagens status</span>{today?<><strong>{today.startTime} – {today.endTime}</strong><p>{fmt(today.calculatedHours)} timer registreret</p></>:<><strong>Du mangler at registrere dine timer</strong><p>Det tager kun få sekunder.</p></>}</div><Link className="primary-button" to={`/register?date=${todayKey}`}>{today?'Rediger timer':'Registrer timer'} <ArrowRight size={17}/></Link></div><div className="stats-grid"><div className="stat-card"><span>Denne uge</span><strong>{fmt(week.registeredHours)} <small>/ {fmt(week.expectedHours)} timer</small></strong><em>{week.difference>=0?'+':''}{fmt(week.difference)} difference</em></div><div className="stat-card"><span>Denne måned</span><strong>{fmt(month.registeredHours)} <small>timer</small></strong><em>{month.difference>=0?'+':''}{fmt(month.difference)} difference</em></div></div><div className="section-heading"><h2>Din arbejdsuge</h2><Link to="/hours">Se alle <ArrowRight size={15}/></Link></div><div className="week-strip">{[0,1,2,3,4].map(offset=>{const day=addDays(startOfISOWeek(now),offset);return <Link className="day" to={`/register?date=${dateKey(day)}`} key={offset}><span>{['Man','Tir','Ons','Tor','Fre'][offset]}</span><b><Clock3 size={16}/></b></Link>})}</div></section>}
+import { addDays, dateKey, getISOWeek, startOfISOWeek, toLocalDateString } from '../utils/date';
+import { formatDayMonth, formatHours, formatSigned, greetingForHour } from '../utils/format';
+import '../styles/dashboard.css';
+
+const SHORT_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
+const LONG_DAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
+
+const upsert = (list: TimeEntry[], entry: TimeEntry) => [...list.filter((e) => e.date !== entry.date), entry];
+
+export function Dashboard() {
+  const { user, profile } = useAuth();
+  const [weekEntries, setWeekEntries] = useState<TimeEntry[]>([]);
+  const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  const now = new Date();
+  const todayKey = toLocalDateString(now);
+  const weekStart = startOfISOWeek(now);
+
+  useEffect(() => {
+    if (!user || !profile) return;
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    getEntriesForWeek(user.id, dateKey(weekStart), dateKey(addDays(weekStart, 6)))
+      .then(setWeekEntries)
+      .catch(() => {});
+    getEntriesForWeek(user.id, dateKey(monthStart), todayKey)
+      .then(setMonthEntries)
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, profile, todayKey]);
+
+  const today = weekEntries.find((entry) => entry.date === todayKey) ?? null;
+  const usualStart = profile?.usual_start_time.slice(0, 5) ?? '';
+  const usualEnd = profile?.usual_end_time.slice(0, 5) ?? '';
+
+  const week = profile ? getWeekSummary(weekEntries, profile, weekStart) : null;
+  const month = profile
+    ? getMonthSummary(monthEntries, profile, now.getFullYear(), now.getMonth(), now)
+    : null;
+  const dailyTarget =
+    profile && profile.work_days.length ? profile.weekly_hours / profile.work_days.length : 0;
+
+  const days: WeekBarDay[] = useMemo(() => {
+    if (!profile) return [];
+    return [...profile.work_days]
+      .sort((a, b) => a - b)
+      .map((weekday) => {
+        const date = addDays(weekStart, weekday - 1);
+        const key = dateKey(date);
+        const entry = weekEntries.find((e) => e.date === key);
+        return {
+          key,
+          label: SHORT_DAYS[weekday - 1],
+          name: LONG_DAYS[weekday - 1],
+          hours: entry ? entry.calculatedHours : null,
+          isToday: key === todayKey,
+          to: `/register?date=${key}`,
+        };
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, weekEntries, todayKey]);
+
+  async function registerUsualHours() {
+    if (!user || !profile) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const entry = await createEntry({
+        userId: user.id,
+        date: todayKey,
+        startTime: usualStart,
+        endTime: usualEnd,
+      });
+      setWeekEntries((list) => upsert(list, entry));
+      setMonthEntries((list) => upsert(list, entry));
+    } catch (error) {
+      setSaveError((error as Error).message || 'Timerne kunne ikke gemmes. Prøv igen.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const firstName = profile?.full_name.split(' ')[0];
+  const progress =
+    week && week.expectedHours > 0 ? Math.min(100, (week.registeredHours / week.expectedHours) * 100) : 0;
+
+  return (
+    <section className="page page--wide dashboard">
+      <header className="dashboard__intro">
+        <p className="page-header__eyebrow">{formatDayMonth(now)}</p>
+        <h1>
+          {greetingForHour(now.getHours())}
+          {firstName ? `, ${firstName}` : ''}
+        </h1>
+      </header>
+
+      <div className="dashboard__grid">
+        <section className="today-panel" aria-labelledby="today-heading">
+          <div className="today-panel__head">
+            <h2 id="today-heading">I dag</h2>
+            {today && (
+              <span className="today-panel__status">
+                <Check size={15} strokeWidth={3} aria-hidden="true" /> Registreret
+              </span>
+            )}
+          </div>
+
+          {today ? (
+            <>
+              <p className="today-panel__figure numeral">
+                {formatHours(today.calculatedHours)}
+                <span> timer</span>
+              </p>
+              <p className="today-panel__times tabular">
+                {today.startTime} – {today.endTime}
+              </p>
+              <DayBar start={today.startTime} end={today.endTime} showTicks />
+              <Link className="secondary-button" to={`/register?date=${todayKey}`}>
+                <Pencil size={17} aria-hidden="true" /> Rediger timer
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="today-panel__figure today-panel__figure--empty">Ikke registreret endnu</p>
+              <p className="today-panel__times">Det tager under 20 sekunder.</p>
+              <DayBar planStart={usualStart} planEnd={usualEnd} showTicks />
+              <div className="today-panel__actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={registerUsualHours}
+                  disabled={saving || !profile}
+                >
+                  <Check size={19} aria-hidden="true" />
+                  {saving ? 'Gemmer…' : `Godkend ${usualStart}–${usualEnd}`}
+                </button>
+                <Link className="secondary-button" to={`/register?date=${todayKey}`}>
+                  Andre tider
+                </Link>
+              </div>
+              {saveError && (
+                <p className="form-error" role="alert">
+                  {saveError}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        <section className="week-panel" aria-labelledby="week-heading">
+          <div className="week-panel__head">
+            <h2 id="week-heading">Uge {getISOWeek(now)}</h2>
+            <Link to="/hours" className="text-link">
+              Se alle uger <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          <WeekBars days={days} dailyTarget={dailyTarget} />
+          {week && (
+            <div className="week-panel__total">
+              <p className="tabular">
+                <strong className="numeral">{formatHours(week.registeredHours)}</strong> af{' '}
+                {formatHours(week.expectedHours)} timer
+              </p>
+              <div className="progress-line" aria-hidden="true">
+                <span style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
+          {month && (
+            <dl className="week-panel__month">
+              <div>
+                <dt>{new Intl.DateTimeFormat('da-DK', { month: 'long' }).format(now)}</dt>
+                <dd className="tabular">{formatHours(month.registeredHours)} timer</dd>
+              </div>
+              <div>
+                <dt>I forhold til norm</dt>
+                <dd className="tabular">{formatSigned(month.difference)} timer</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}

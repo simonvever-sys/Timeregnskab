@@ -4,4 +4,6 @@ export function validatePassword(password: string, confirmation?: string): strin
   if (confirmation !== undefined && password !== confirmation) return 'Adgangskoderne er ikke ens.';
   return null;
 }
-export function needsSetup(setupCompleted: boolean | null | undefined): boolean { return setupCompleted !== true; }
+export function needsSetup(setupCompleted: boolean | null | undefined): boolean {
+  return setupCompleted !== true;
+}
