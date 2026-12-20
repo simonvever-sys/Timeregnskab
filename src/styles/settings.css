@@ -1,1 +1,93 @@
-.settings-card,.settings-info{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:15px}.settings-title{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.settings-title h2{display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:18px}.settings-title p,.settings-info p{color:var(--muted);font-size:13px;margin:0}.toggle{border:0;background:#cbd0dc;width:48px;height:28px;border-radius:20px;padding:3px;flex:0 0 auto}.toggle span{display:block;background:#fff;width:22px;height:22px;border-radius:50%;transition:transform .2s}.toggle.on{background:var(--accent)}.toggle.on span{transform:translateX(20px)}.permission-status{display:flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--text);padding:10px 12px;border-radius:9px;font-size:13px;margin:20px 0}.settings-fields{display:grid;gap:15px}.settings-fields label{gap:5px}.settings-info strong{display:block;margin-bottom:5px}.settings-info a{display:flex;align-items:center;gap:5px;color:var(--accent);font-size:13px;font-weight:700;margin-top:12px;text-decoration:none}
+.settings {
+  gap: 0;
+}
+
+.settings .page-header {
+  margin-bottom: 8px;
+}
+
+.settings-section {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+
+.settings-section__head {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.settings-section__head h2 {
+  font-size: 19px;
+}
+
+.settings-section__head p {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 34ch;
+}
+
+.settings-section__body {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 600;
+}
+
+.permission-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.permission-status svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.permission-status.is-ok {
+  background: color-mix(in oklab, var(--good) 12%, var(--surface));
+  color: var(--good);
+}
+
+.settings__save {
+  position: sticky;
+  z-index: 5;
+  bottom: calc(var(--nav-height) + 10px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 0 4px;
+  background: linear-gradient(to bottom, transparent, var(--paper) 28%);
+}
+
+@media (min-width: 860px) {
+  .settings {
+    max-width: 880px;
+  }
+
+  .settings-section {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 40px;
+    padding: 32px 0;
+  }
+
+  .settings__save {
+    bottom: 16px;
+    margin-left: 280px;
+  }
+}

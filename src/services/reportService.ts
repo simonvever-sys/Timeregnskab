@@ -1,14 +1,192 @@
 import type { Profile, TimeEntry } from '../types';
 import { addDays, dateKey, getISOWeek, startOfISOWeek } from '../utils/date';
+import { formatHours, formatSigned } from '../utils/format';
 import { getMonthSummary, getWeekSummary, type PeriodSummary } from './periodService';
 
-export interface ReportDay { date:string; entry:TimeEntry|null }
-export interface WeeklyReport extends PeriodSummary { type:'week'; weekNumber:number; startDate:string; endDate:string; days:ReportDay[] }
-export interface MonthlyReport extends PeriodSummary { type:'month'; year:number; month:number; days:ReportDay[] }
-const hours=(value:number)=>value.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:2});
-const signed=(value:number)=>`${value>0?'+':''}${hours(value)}`;
-const dayText=(day:ReportDay)=>{const label=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(`${day.date}T12:00:00`));return day.entry?`${label}: ${day.entry.startTime}–${day.entry.endTime} – ${hours(day.entry.calculatedHours)} timer`:''};
-export function createWeeklyReport(entries:TimeEntry[],profile:Pick<Profile,'weekly_hours'|'work_days'>,anchor:Date):WeeklyReport{const start=startOfISOWeek(anchor);const days=Array.from({length:7},(_,i)=>{const date=dateKey(addDays(start,i));return{date,entry:entries.find(entry=>entry.date===date)??null}});const summary=getWeekSummary(entries,profile,start);return{type:'week',weekNumber:getISOWeek(anchor),startDate:dateKey(start),endDate:dateKey(addDays(start,6)),days,...summary}}
-export function createMonthlyReport(entries:TimeEntry[],profile:Pick<Profile,'weekly_hours'|'work_days'>,year:number,month:number,today=new Date()):MonthlyReport{const count=new Date(year,month+1,0).getDate();const days=Array.from({length:count},(_,i)=>{const date=dateKey(new Date(year,month,i+1));return{date,entry:entries.find(entry=>entry.date===date)??null}});return{type:'month',year,month,days,...getMonthSummary(entries,profile,year,month,today)}}
-export function weeklyReportText(report:WeeklyReport):string{return[`UGE ${report.weekNumber} / ${report.startDate.slice(0,4)}`,`${report.startDate} – ${report.endDate}`,'',...report.days.filter(day=>day.entry).map(dayText),'',`I alt: ${hours(report.registeredHours)} timer`,`Forventet: ${hours(report.expectedHours)} timer`,`Difference: ${signed(report.difference)} timer`].join('\n')}
-export function monthlyReportText(report:MonthlyReport):string{const title=new Intl.DateTimeFormat('da-DK',{month:'long',year:'numeric'}).format(new Date(report.year,report.month,1));return[`Månedsregnskab – ${title}`,'',`Registrerede arbejdsdage: ${report.registeredDays}`,`Manglende registreringer: ${report.missingWorkDays}`,`Registrerede timer: ${hours(report.registeredHours)}`,`Forventede timer: ${hours(report.expectedHours)}`,`Difference: ${signed(report.difference)} timer`,'',...report.days.filter(day=>day.entry).map(dayText)].join('\n')}
+type ReportProfile = Pick<Profile, 'weekly_hours' | 'work_days'>;
+
+export interface ReportDay {
+  date: string;
+  entry: TimeEntry | null;
+  /** The day is one of the user's working days. */
+  isWorkDay: boolean;
+  /** A working day up to and including today without a registration. */
+  isMissing: boolean;
+}
+export interface WeeklyReport extends PeriodSummary {
+  type: 'week';
+  weekNumber: number;
+  startDate: string;
+  endDate: string;
+  days: ReportDay[];
+}
+export interface MonthlyReport extends PeriodSummary {
+  type: 'month';
+  year: number;
+  month: number;
+  days: ReportDay[];
+}
+
+function buildDay(date: string, entries: TimeEntry[], profile: ReportProfile, todayKey: string): ReportDay {
+  const entry = entries.find((e) => e.date === date) ?? null;
+  const isWorkDay = profile.work_days.includes(new Date(`${date}T12:00:00`).getDay() || 7);
+  return { date, entry, isWorkDay, isMissing: isWorkDay && !entry && date <= todayKey };
+}
+
+export function createWeeklyReport(
+  entries: TimeEntry[],
+  profile: ReportProfile,
+  anchor: Date,
+  today = new Date(),
+): WeeklyReport {
+  const start = startOfISOWeek(anchor);
+  const todayKey = dateKey(today);
+  const days = Array.from({ length: 7 }, (_, i) =>
+    buildDay(dateKey(addDays(start, i)), entries, profile, todayKey),
+  );
+  const summary = getWeekSummary(entries, profile, start);
+  return {
+    type: 'week',
+    weekNumber: getISOWeek(anchor),
+    startDate: dateKey(start),
+    endDate: dateKey(addDays(start, 6)),
+    days,
+    ...summary,
+  };
+}
+
+export function createMonthlyReport(
+  entries: TimeEntry[],
+  profile: ReportProfile,
+  year: number,
+  month: number,
+  today = new Date(),
+): MonthlyReport {
+  const count = new Date(year, month + 1, 0).getDate();
+  const todayKey = dateKey(today);
+  const days = Array.from({ length: count }, (_, i) =>
+    buildDay(dateKey(new Date(year, month, i + 1)), entries, profile, todayKey),
+  );
+  return { type: 'month', year, month, days, ...getMonthSummary(entries, profile, year, month, today) };
+}
+
+/** "2026-08-24" -> "24.08.2026" */
+export const dottedDate = (date: string): string =>
+  `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
+
+// Column widths of the plain-text table: Dato, Mødt, Gået hjem, then Timer.
+const COLUMN_WIDTHS = [14, 9, 13] as const;
+const RULE_WIDTH = 46;
+const textRow = (date: string, start: string, end: string, hoursText: string) =>
+  [date, start, end].map((cell, i) => cell.padEnd(COLUMN_WIDTHS[i])).join('') + hoursText.padStart(5);
+
+/**
+ * The Excel-like table used in the mail: one line per registered day, working days without a registration
+ * are flagged, days off are left out. Hours come straight from `calculatedHours` (no pause is deducted).
+ */
+export function reportTableLines(days: ReportDay[], total: number): string[] {
+  const rule = '-'.repeat(RULE_WIDTH);
+  const body = days.flatMap((day) => {
+    if (day.entry)
+      return [
+        textRow(
+          dottedDate(day.date),
+          day.entry.startTime,
+          day.entry.endTime,
+          formatHours(day.entry.calculatedHours),
+        ),
+      ];
+    if (day.isMissing) return [`${dottedDate(day.date).padEnd(COLUMN_WIDTHS[0])}MANGLER REGISTRERING`];
+    return [];
+  });
+  return [
+    textRow('Dato', 'Mødt', 'Gået hjem', 'Timer'),
+    rule,
+    ...body,
+    rule,
+    '',
+    `I alt: ${formatHours(total)} timer`,
+  ];
+}
+
+export function weeklyReportText(report: WeeklyReport): string {
+  return [
+    `UGE ${report.weekNumber} / ${report.startDate.slice(0, 4)}`,
+    `${dottedDate(report.startDate)} – ${dottedDate(report.endDate)}`,
+    '',
+    ...reportTableLines(report.days, report.registeredHours),
+    `Forventet: ${formatHours(report.expectedHours)} timer`,
+    `Difference: ${formatSigned(report.difference)} timer`,
+  ].join('\n');
+}
+
+const monthTitle = (report: MonthlyReport) =>
+  new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeric' }).format(
+    new Date(report.year, report.month, 1),
+  );
+
+export function monthlyReportText(report: MonthlyReport): string {
+  return [
+    `Månedsregnskab – ${monthTitle(report)}`,
+    '',
+    `Registrerede arbejdsdage: ${report.registeredDays}`,
+    `Manglende registreringer: ${report.missingWorkDays}`,
+    `Forventede timer: ${formatHours(report.expectedHours)}`,
+    `Difference: ${formatSigned(report.difference)} timer`,
+    '',
+    ...reportTableLines(report.days, report.registeredHours),
+  ].join('\n');
+}
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * The same report as a real HTML table with inline styles, for pasting into Gmail/Outlook/Apple Mail
+ * (a mailto: link can only carry plain text).
+ */
+export function reportHtml(report: WeeklyReport | MonthlyReport): string {
+  const title =
+    report.type === 'week'
+      ? `Uge ${report.weekNumber} / ${report.startDate.slice(0, 4)}`
+      : `Månedsregnskab – ${monthTitle(report)}`;
+  const cell = 'padding:6px 12px;border:1px solid #c4c9d4;';
+  const head = ['Dato', 'Mødt', 'Gået hjem', 'Timer']
+    .map(
+      (label, i) =>
+        `<th style="${cell}background:#eceef3;text-align:${i === 3 ? 'right' : 'left'};">${label}</th>`,
+    )
+    .join('');
+  const rows = report.days
+    .flatMap((day) => {
+      if (day.entry)
+        return [
+          [
+            dottedDate(day.date),
+            day.entry.startTime,
+            day.entry.endTime,
+            formatHours(day.entry.calculatedHours),
+          ],
+        ];
+      return day.isMissing ? [[dottedDate(day.date), 'MANGLER REGISTRERING', '', '']] : [];
+    })
+    .map(
+      (cells) =>
+        `<tr>${cells
+          .map(
+            (text, i) =>
+              `<td style="${cell}text-align:${i === 3 ? 'right' : 'left'};">${escapeHtml(text)}</td>`,
+          )
+          .join('')}</tr>`,
+    )
+    .join('');
+  const total = `<tr><td colspan="3" style="${cell}font-weight:bold;">I alt</td><td style="${cell}font-weight:bold;text-align:right;">${formatHours(report.registeredHours)}</td></tr>`;
+  return (
+    `<p style="font-family:Arial,sans-serif;font-weight:bold;">${escapeHtml(title)}</p>` +
+    `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;"><thead><tr>${head}</tr></thead><tbody>${rows}${total}</tbody></table>`
+  );
+}
+
+/** Plain text of the report body, same as what the mail contains. */
+export const reportPlainText = (report: WeeklyReport | MonthlyReport): string =>
+  report.type === 'week' ? weeklyReportText(report) : monthlyReportText(report);

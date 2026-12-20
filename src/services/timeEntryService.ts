@@ -2,14 +2,125 @@ import type { TimeEntry } from '../types';
 import { calculateWorkHours } from './workTime';
 import { validateEntryTimes } from './timeEntryRules';
 import { supabase } from '../lib/supabase';
+import { fetchAllPages } from '../utils/pagination';
 
-type EntryRow = { id:string; user_id:string; work_date:string; start_time:string; end_time:string; calculated_hours:number; notes:string|null; created_at:string; updated_at:string };
-function mapEntry(row: EntryRow): TimeEntry { const startTime=row.start_time.slice(0,5); const endTime=row.end_time.slice(0,5); return { id:row.id,userId:row.user_id,date:row.work_date,startTime,endTime,calculatedHours:calculateWorkHours(startTime,endTime),notes:row.notes??'',createdAt:row.created_at,updatedAt:row.updated_at }; }
-function client(){ if(typeof navigator!=='undefined'&&!navigator.onLine) throw new Error('Du er offline. Timen kunne ikke gemmes endnu.'); if(!supabase) throw new Error('Supabase er ikke konfigureret.'); return supabase; }
-export async function getTodayEntry(userId:string,date:string){return getEntryByDate(userId,date)}
-export async function getEntryByDate(userId:string,date:string):Promise<TimeEntry|null>{const{data,error}=await client().from('time_entries').select('*').eq('user_id',userId).eq('work_date',date).maybeSingle();if(error)throw error;return data?mapEntry(data):null}
-export async function getEntriesForWeek(userId:string,from:string,to:string):Promise<TimeEntry[]>{const{data,error}=await client().from('time_entries').select('*').eq('user_id',userId).gte('work_date',from).lte('work_date',to).order('work_date');if(error)throw error;return (data??[]).map(mapEntry)}
-export async function getAllEntries(userId:string):Promise<TimeEntry[]>{const{data,error}=await client().from('time_entries').select('*').eq('user_id',userId).order('work_date');if(error)throw error;return (data??[]).map(mapEntry)}
-export async function createEntry(input:{userId:string;date:string;startTime:string;endTime:string;notes?:string}):Promise<TimeEntry>{const validation=validateEntryTimes(input.startTime,input.endTime);if(validation)throw new Error(validation);const hours=calculateWorkHours(input.startTime,input.endTime);const{data,error}=await client().from('time_entries').insert({user_id:input.userId,work_date:input.date,start_time:input.startTime,end_time:input.endTime,calculated_hours:hours,notes:input.notes??''}).select().single();if(error)throw error;return mapEntry(data)}
-export async function updateEntry(id:string,input:{startTime:string;endTime:string;notes?:string}):Promise<TimeEntry>{const validation=validateEntryTimes(input.startTime,input.endTime);if(validation)throw new Error(validation);const hours=calculateWorkHours(input.startTime,input.endTime);const{data,error}=await client().from('time_entries').update({start_time:input.startTime,end_time:input.endTime,calculated_hours:hours,notes:input.notes??'',updated_at:new Date().toISOString()}).eq('id',id).select().single();if(error)throw error;return mapEntry(data)}
-export async function deleteEntry(id:string){const{error}=await client().from('time_entries').delete().eq('id',id);if(error)throw error}
+type EntryRow = {
+  id: string;
+  user_id: string;
+  work_date: string;
+  start_time: string;
+  end_time: string;
+  calculated_hours: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+function mapEntry(row: EntryRow): TimeEntry {
+  const startTime = row.start_time.slice(0, 5);
+  const endTime = row.end_time.slice(0, 5);
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.work_date,
+    startTime,
+    endTime,
+    calculatedHours: calculateWorkHours(startTime, endTime),
+    notes: row.notes ?? '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+function client() {
+  if (typeof navigator !== 'undefined' && !navigator.onLine)
+    throw new Error('Du er offline. Timen kunne ikke gemmes endnu.');
+  if (!supabase) throw new Error('Supabase er ikke konfigureret.');
+  return supabase;
+}
+export async function getTodayEntry(userId: string, date: string) {
+  return getEntryByDate(userId, date);
+}
+export async function getEntryByDate(userId: string, date: string): Promise<TimeEntry | null> {
+  const { data, error } = await client()
+    .from('time_entries')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('work_date', date)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapEntry(data) : null;
+}
+export async function getEntriesForWeek(userId: string, from: string, to: string): Promise<TimeEntry[]> {
+  const { data, error } = await client()
+    .from('time_entries')
+    .select('*')
+    .eq('user_id', userId)
+    .gte('work_date', from)
+    .lte('work_date', to)
+    .order('work_date');
+  if (error) throw error;
+  return (data ?? []).map(mapEntry);
+}
+export async function getAllEntries(userId: string): Promise<TimeEntry[]> {
+  const rows = await fetchAllPages<EntryRow>(async (from, to) => {
+    const { data, error } = await client()
+      .from('time_entries')
+      .select('*')
+      .eq('user_id', userId)
+      .order('work_date')
+      .range(from, to);
+    if (error) throw error;
+    return data ?? [];
+  });
+  return rows.map(mapEntry);
+}
+export async function createEntry(input: {
+  userId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  notes?: string;
+}): Promise<TimeEntry> {
+  const validation = validateEntryTimes(input.startTime, input.endTime);
+  if (validation) throw new Error(validation);
+  const hours = calculateWorkHours(input.startTime, input.endTime);
+  const { data, error } = await client()
+    .from('time_entries')
+    .insert({
+      user_id: input.userId,
+      work_date: input.date,
+      start_time: input.startTime,
+      end_time: input.endTime,
+      calculated_hours: hours,
+      notes: input.notes ?? '',
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return mapEntry(data);
+}
+export async function updateEntry(
+  id: string,
+  input: { startTime: string; endTime: string; notes?: string },
+): Promise<TimeEntry> {
+  const validation = validateEntryTimes(input.startTime, input.endTime);
+  if (validation) throw new Error(validation);
+  const hours = calculateWorkHours(input.startTime, input.endTime);
+  const { data, error } = await client()
+    .from('time_entries')
+    .update({
+      start_time: input.startTime,
+      end_time: input.endTime,
+      calculated_hours: hours,
+      notes: input.notes ?? '',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return mapEntry(data);
+}
+export async function deleteEntry(id: string) {
+  const { error } = await client().from('time_entries').delete().eq('id', id);
+  if (error) throw error;
+}

@@ -1,0 +1,73 @@
+/*
+ * Design tokens. Everything visual hangs off these variables.
+ * --accent is the only value set from JS (see utils/appearance.ts); the rest of the accent family is derived here.
+ */
+:root {
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --accent: #4f46e5;
+  --on-accent: #fff;
+
+  /* Neutrals – light */
+  --paper: #f3f4f7;
+  --surface: #fff;
+  --sunken: #eceef3;
+  --ink: #12151c;
+  --muted: #586070;
+  --line: #dde0e7;
+  --line-strong: #c4c9d4;
+  --good: #17703f;
+  --bad: #b4281f;
+
+  /* Derived accent family */
+  --accent-strong: color-mix(in oklab, var(--accent) 84%, #000);
+  --accent-text: color-mix(in oklab, var(--accent) 70%, var(--ink));
+  --accent-soft: color-mix(in oklab, var(--accent) 9%, var(--surface));
+  --accent-line: color-mix(in oklab, var(--accent) 38%, var(--line));
+  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 38%, transparent);
+
+  /* Shape + rhythm */
+  --radius-panel: 16px;
+  --radius-control: 12px;
+  --radius-small: 8px;
+  --gutter: 16px;
+  --nav-height: 64px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --paper: #0e1117;
+  --surface: #161a22;
+  --sunken: #1e232d;
+  --ink: #eef0f5;
+  --muted: #9fa7b8;
+  --line: #272d39;
+  --line-strong: #3a4252;
+  --good: #52c98f;
+  --bad: #ff8f86;
+  --accent-strong: color-mix(in oklab, var(--accent) 80%, #000);
+  --accent-text: color-mix(in oklab, var(--accent) 58%, #fff);
+  --accent-soft: color-mix(in oklab, var(--accent) 17%, var(--surface));
+  --accent-line: color-mix(in oklab, var(--accent) 45%, var(--line));
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #0e1117;
+    --surface: #161a22;
+    --sunken: #1e232d;
+    --ink: #eef0f5;
+    --muted: #9fa7b8;
+    --line: #272d39;
+    --line-strong: #3a4252;
+    --good: #52c98f;
+    --bad: #ff8f86;
+    --accent-strong: color-mix(in oklab, var(--accent) 80%, #000);
+    --accent-text: color-mix(in oklab, var(--accent) 58%, #fff);
+    --accent-soft: color-mix(in oklab, var(--accent) 17%, var(--surface));
+    --accent-line: color-mix(in oklab, var(--accent) 45%, var(--line));
+    color-scheme: dark;
+  }
+}

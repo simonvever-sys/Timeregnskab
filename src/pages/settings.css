@@ -1,0 +1,7 @@
+.push-device {
+  display: grid;
+  gap: 10px;
+  padding-block: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}

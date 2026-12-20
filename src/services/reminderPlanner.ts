@@ -1,5 +1,61 @@
 import type { ReminderSettings } from '../types';
-export interface ReminderProfile { usual_end_time:string; work_days:number[] }
-export interface ReminderDecision { shouldNotify:boolean; kind:'first'|'repeat'|null; number:number }
-export function reminderDecision(now:Date,profile:ReminderProfile,settings:Pick<ReminderSettings,'enabled'|'firstReminderMinutes'|'repeatIntervalMinutes'|'maxReminders'>,hasEntry:boolean,sentCount:number):ReminderDecision {if(!settings.enabled||hasEntry||sentCount>=settings.maxReminders||!profile.work_days.includes(now.getDay()||7))return{shouldNotify:false,kind:null,number:sentCount};const[hour,minute]=profile.usual_end_time.slice(0,5).split(':').map(Number);const dueAt=new Date(now);dueAt.setHours(hour,minute+settings.firstReminderMinutes,0,0);const nextDue=new Date(dueAt);nextDue.setMinutes(nextDue.getMinutes()+Math.max(0,sentCount-1)*settings.repeatIntervalMinutes);if(now<nextDue)return{shouldNotify:false,kind:null,number:sentCount};return{shouldNotify:true,kind:sentCount===0?'first':'repeat',number:sentCount+1}}
-export function validReminderSettings(first:number,repeat:number,max:number):boolean{return Number.isInteger(first)&&first>=1&&first<=720&&Number.isInteger(repeat)&&repeat>=1&&repeat<=1440&&Number.isInteger(max)&&max>=1&&max<=10}
+import {
+  decideReminder,
+  type ReminderDecision,
+  type ReminderRules,
+} from '../../supabase/functions/_shared/reminders';
+
+export type { ReminderDecision };
+
+export interface ReminderProfile {
+  usual_end_time: string;
+  work_days: number[];
+}
+
+type Settings = Pick<
+  ReminderSettings,
+  'enabled' | 'firstReminderMinutes' | 'repeatIntervalMinutes' | 'maxReminders'
+>;
+
+/**
+ * Decides whether a reminder should be shown right now, using the browser's own clock and time zone.
+ * The rules themselves live in supabase/functions/_shared/reminders.ts so the server applies the exact same ones.
+ */
+export function reminderDecision(
+  now: Date,
+  profile: ReminderProfile,
+  settings: Settings,
+  hasEntry: boolean,
+  sentCount: number,
+  lastSentAt?: Date | null,
+): ReminderDecision {
+  const rules: ReminderRules = settings;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return decideReminder({
+    local: {
+      date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+      isoWeekday: now.getDay() || 7,
+      minutesOfDay: now.getHours() * 60 + now.getMinutes(),
+    },
+    usualEndTime: profile.usual_end_time,
+    workDays: profile.work_days,
+    rules,
+    hasEntry,
+    sentCount,
+    minutesSinceLastSent: lastSentAt ? (now.getTime() - lastSentAt.getTime()) / 60_000 : null,
+  });
+}
+
+export function validReminderSettings(first: number, repeat: number, max: number): boolean {
+  return (
+    Number.isInteger(first) &&
+    first >= 1 &&
+    first <= 720 &&
+    Number.isInteger(repeat) &&
+    repeat >= 1 &&
+    repeat <= 1440 &&
+    Number.isInteger(max) &&
+    max >= 1 &&
+    max <= 10
+  );
+}

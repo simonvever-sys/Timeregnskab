@@ -1,13 +1,150 @@
-import { ChevronLeft, ChevronRight, Clock3, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { DayBar } from '../components/DayBar';
 import { PageHeader } from '../components/PageHeader';
 import { useAuth } from '../context/AuthContext';
-import { getEntriesForWeek } from '../services/timeEntryService';
 import { getWeekSummary } from '../services/periodService';
-import { addDays, dateKey, getISOWeek, startOfISOWeek } from '../utils/date';
+import { getEntriesForWeek } from '../services/timeEntryService';
 import type { TimeEntry } from '../types';
+import { addDays, dateKey, getISOWeek, startOfISOWeek } from '../utils/date';
+import { formatHours, formatSigned, formatWeekRange } from '../utils/format';
 import '../styles/hours.css';
-const names=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag','Søndag'];
-const fmt=(n:number)=>n.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:2});
-export function Hours(){const{user,profile}=useAuth();const[searchParams,setSearchParams]=useSearchParams();const initialStart=searchParams.get('weekStart');const[anchor,setAnchor]=useState(()=>{const parsed=initialStart?new Date(`${initialStart}T12:00:00`):new Date();return Number.isNaN(parsed.getTime())?new Date():parsed});const[entries,setEntries]=useState<TimeEntry[]>([]);const start=useMemo(()=>startOfISOWeek(anchor),[anchor]);const end=addDays(start,6);const thisWeek=dateKey(start)===dateKey(startOfISOWeek(new Date()));const returnTo=`/hours?weekStart=${dateKey(start)}`;const changeWeek=(next:Date)=>{const nextStart=startOfISOWeek(next);setAnchor(nextStart);setSearchParams({weekStart:dateKey(nextStart)})};useEffect(()=>{if(user)getEntriesForWeek(user.id,dateKey(start),dateKey(end)).then(setEntries).catch(()=>setEntries([]))},[user,start.getTime()]);const byDate=new Map(entries.map(e=>[e.date,e]));const summary=profile?getWeekSummary(entries,profile,start):null;return <section className="page"><PageHeader title="Dine timer" description="Se og redigér dine registreringer uge for uge."/><div className="week-nav"><button className="icon-button" aria-label="Forrige uge" onClick={()=>changeWeek(addDays(anchor,-7))}><ChevronLeft/></button><strong>Uge {getISOWeek(anchor)}</strong><button className="icon-button" aria-label="Næste uge" onClick={()=>changeWeek(addDays(anchor,7))}><ChevronRight/></button></div>{!thisWeek&&<button className="week-reset" onClick={()=>changeWeek(new Date())}>Tilbage til denne uge</button>}<div className="entries-list">{names.map((name,index)=>{const day=addDays(start,index);const entry=byDate.get(dateKey(day));return <Link to={`/register?date=${dateKey(day)}&returnTo=${encodeURIComponent(returnTo)}`} className="entry-row" key={name}><div><strong>{name} <small className="date-label">{day.getDate()}/{day.getMonth()+1}</small></strong><span>{entry?`${entry.startTime} – ${entry.endTime}`:'Ikke registreret'}</span></div><div className="entry-hours">{entry?<><b>{fmt(entry.calculatedHours)}</b><small>timer</small><Pencil size={16}/></>:<Clock3 size={18}/>}</div></Link>})}</div>{summary&&<div className="summary-grid"><div><span>Registrerede timer</span><strong>{fmt(summary.registeredHours)}</strong></div><div><span>Forventede timer</span><strong>{fmt(summary.expectedHours)}</strong></div><div className={summary.difference<0?'negative':'positive'}><span>Difference</span><strong>{summary.difference>0?'+':''}{fmt(summary.difference)}</strong></div></div>}</section>}
+
+const DAY_NAMES = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
+
+export function Hours() {
+  const { user, profile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStart = searchParams.get('weekStart');
+  const [anchor, setAnchor] = useState(() => {
+    const parsed = initialStart ? new Date(`${initialStart}T12:00:00`) : new Date();
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  });
+  const [entries, setEntries] = useState<TimeEntry[]>([]);
+  const start = useMemo(() => startOfISOWeek(anchor), [anchor]);
+  const end = addDays(start, 6);
+  const isThisWeek = dateKey(start) === dateKey(startOfISOWeek(new Date()));
+  const returnTo = `/hours?weekStart=${dateKey(start)}`;
+  const todayKey = dateKey(new Date());
+  const weekIsOver = dateKey(end) < todayKey;
+
+  const changeWeek = (next: Date) => {
+    const nextStart = startOfISOWeek(next);
+    setAnchor(nextStart);
+    setSearchParams({ weekStart: dateKey(nextStart) });
+  };
+
+  useEffect(() => {
+    if (user)
+      getEntriesForWeek(user.id, dateKey(start), dateKey(end))
+        .then(setEntries)
+        .catch(() => setEntries([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, start.getTime()]);
+
+  const byDate = new Map(entries.map((e) => [e.date, e]));
+  const summary = profile ? getWeekSummary(entries, profile, start) : null;
+  const progress =
+    summary && summary.expectedHours > 0
+      ? Math.min(100, (summary.registeredHours / summary.expectedHours) * 100)
+      : 0;
+
+  return (
+    <section className="page">
+      <PageHeader title="Dine timer" description="Se og redigér dine registreringer uge for uge." />
+
+      <div className="week-nav">
+        <button
+          className="icon-button"
+          aria-label="Forrige uge"
+          onClick={() => changeWeek(addDays(anchor, -7))}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        <div className="week-nav__title">
+          <strong>Uge {getISOWeek(anchor)}</strong>
+          <span>{formatWeekRange(start, end)}</span>
+        </div>
+        <button className="icon-button" aria-label="Næste uge" onClick={() => changeWeek(addDays(anchor, 7))}>
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </div>
+      {!isThisWeek && (
+        <button className="quiet-button week-reset" onClick={() => changeWeek(new Date())}>
+          Tilbage til denne uge
+        </button>
+      )}
+
+      <ol className="ledger">
+        {DAY_NAMES.map((name, index) => {
+          const day = addDays(start, index);
+          const key = dateKey(day);
+          const entry = byDate.get(key);
+          const isWorkDay = profile ? profile.work_days.includes(index + 1) : index < 5;
+          const classes = [
+            'ledger__row',
+            key === todayKey ? 'is-today' : '',
+            !entry && !isWorkDay ? 'is-off' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <li key={key}>
+              <Link to={`/register?date=${key}&returnTo=${encodeURIComponent(returnTo)}`} className={classes}>
+                <span className="ledger__day">
+                  <strong>{name}</strong>
+                  <span className="tabular">
+                    {day.getDate()}/{day.getMonth() + 1}
+                  </span>
+                </span>
+                {entry ? (
+                  <>
+                    <span className="ledger__times tabular">
+                      {entry.startTime}–{entry.endTime}
+                    </span>
+                    <span className="ledger__hours numeral">{formatHours(entry.calculatedHours)}</span>
+                    <span className="ledger__bar">
+                      <DayBar start={entry.startTime} end={entry.endTime} compact />
+                    </span>
+                  </>
+                ) : isWorkDay ? (
+                  <>
+                    <span className="ledger__missing">Ikke registreret</span>
+                    <span className="ledger__add" aria-hidden="true">
+                      <Plus size={18} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="ledger__missing">Fri</span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+
+      {summary && (
+        <div className="week-summary">
+          <dl className="week-summary__figures">
+            <div>
+              <dt>Registreret</dt>
+              <dd className="numeral">{formatHours(summary.registeredHours)}</dd>
+            </div>
+            <div>
+              <dt>Norm</dt>
+              <dd className="numeral">{formatHours(summary.expectedHours)}</dd>
+            </div>
+            <div className={!weekIsOver ? '' : summary.difference < 0 ? 'is-negative' : 'is-positive'}>
+              <dt>Difference</dt>
+              <dd className="numeral">{formatSigned(summary.difference)}</dd>
+            </div>
+          </dl>
+          <div className="progress-line" aria-hidden="true">
+            <span style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

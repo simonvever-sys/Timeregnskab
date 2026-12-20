@@ -1,0 +1,147 @@
+.report-section {
+  display: grid;
+  gap: 14px;
+}
+
+.period-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.period-nav__title {
+  display: grid;
+  justify-items: center;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.period-nav__title strong {
+  font-size: 20px;
+  text-transform: capitalize;
+}
+
+.period-nav__title span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- The timesheet ---------- */
+
+.timesheet {
+  padding: 18px 18px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.timesheet__owner {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.timesheet__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.timesheet__table th,
+.timesheet__table td {
+  padding: 10px 6px;
+  text-align: left;
+  font-weight: 450;
+  border-bottom: 1px solid var(--line);
+}
+
+.timesheet__table thead th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.timesheet__table tbody th {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.timesheet__table .num {
+  text-align: right;
+}
+
+.timesheet__table tr.is-empty th,
+.timesheet__table tr.is-empty td {
+  color: var(--muted);
+  font-weight: 450;
+}
+
+.timesheet__table tfoot th,
+.timesheet__table tfoot td {
+  font-weight: 650;
+  border-bottom: 0;
+}
+
+.timesheet__table tfoot tr:first-child th,
+.timesheet__table tfoot tr:first-child td {
+  border-top: 2px solid var(--ink);
+}
+
+.timesheet__table tfoot tr + tr th,
+.timesheet__table tfoot tr + tr td {
+  padding-top: 4px;
+  color: var(--muted);
+}
+
+.timesheet__table tfoot .is-negative td {
+  color: var(--bad);
+}
+
+.timesheet__table tfoot .is-positive td {
+  color: var(--good);
+}
+
+.timesheet__note {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.report-actions {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------- Export ---------- */
+
+.export {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.export h2 {
+  margin-bottom: 4px;
+  font-size: 20px;
+}
+
+.export__form {
+  display: grid;
+  gap: 14px;
+  max-width: 460px;
+}
+
+.report-actions__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.report-actions__row .secondary-button {
+  padding: 0 10px;
+  font-size: 15px;
+}
