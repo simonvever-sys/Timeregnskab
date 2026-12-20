@@ -28,7 +28,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(payload.title ?? 'Timeregnskab', {
       body: payload.body ?? 'Husk at registrere dine timer',
       tag: payload.tag,
-      icon: '/pwa-192.svg',
+      icon: '/pwa-192.png',
       data: { url: payload.url ?? '/register' },
     }),
   );

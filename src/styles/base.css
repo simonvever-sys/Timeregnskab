@@ -7,11 +7,17 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  /* No rubber-band flash of a different colour behind the page when installed on a phone. */
+  background: var(--paper);
+  overscroll-behavior-y: none;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  /* Keep content out of the notch and rounded corners (viewport-fit=cover). */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
@@ -106,6 +112,19 @@ textarea {
   border-radius: var(--radius-control);
   background: var(--surface);
   font-weight: 450;
+}
+
+/* iOS Safari zooms the page when a field under 16px is focused. */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+  touch-action: manipulation;
+}
+
+button,
+a {
+  touch-action: manipulation;
 }
 
 textarea {
