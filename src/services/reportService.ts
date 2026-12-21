@@ -75,11 +75,20 @@ export function createMonthlyReport(
 export const dottedDate = (date: string): string =>
   `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
 
+/** A note on one line (mail clients and the plain-text table cannot hold line breaks inside a row). */
+export const oneLineNote = (notes: string): string => notes.replace(/\s+/g, ' ').trim();
+
+/** Days off are left out of what the employer sees; sick days, worked days and gaps stay. */
+export const isShownInReport = (day: ReportDay): boolean =>
+  day.entry ? day.entry.dayType !== 'off' : day.isMissing;
+
 // Column widths of the plain-text table: Dato, Mødt, Gået hjem, then Timer.
 const COLUMN_WIDTHS = [14, 9, 13] as const;
 const RULE_WIDTH = 46;
-const textRow = (date: string, start: string, end: string, hoursText: string) =>
-  [date, start, end].map((cell, i) => cell.padEnd(COLUMN_WIDTHS[i])).join('') + hoursText.padStart(5);
+const textRow = (date: string, start: string, end: string, hoursText: string, note = '') =>
+  [date, start, end].map((cell, i) => cell.padEnd(COLUMN_WIDTHS[i])).join('') +
+  hoursText.padStart(5) +
+  (note ? `  ${note}` : '');
 
 /**
  * The Excel-like table used in the mail: one line per registered day, working days without a registration
@@ -87,16 +96,21 @@ const textRow = (date: string, start: string, end: string, hoursText: string) =>
  */
 export function reportTableLines(days: ReportDay[], total: number): string[] {
   const rule = '-'.repeat(RULE_WIDTH);
-  const body = days.flatMap((day) => {
+  const shown = days.filter(isShownInReport);
+  const hasNotes = shown.some((day) => day.entry && oneLineNote(day.entry.notes));
+  const body = shown.flatMap((day) => {
     if (day.entry) {
       const absence = absenceLabel(day.entry.dayType);
-      if (absence) return [`${dottedDate(day.date).padEnd(COLUMN_WIDTHS[0])}${absence}`];
+      const note = oneLineNote(day.entry.notes);
+      if (absence)
+        return [`${dottedDate(day.date).padEnd(COLUMN_WIDTHS[0])}${absence}${note ? `  ${note}` : ''}`];
       return [
         textRow(
           dottedDate(day.date),
           day.entry.startTime,
           day.entry.endTime,
           formatHours(day.entry.calculatedHours),
+          note,
         ),
       ];
     }
@@ -104,7 +118,7 @@ export function reportTableLines(days: ReportDay[], total: number): string[] {
     return [];
   });
   return [
-    textRow('Dato', 'Mødt', 'Gået hjem', 'Timer'),
+    textRow('Dato', 'Mødt', 'Gået hjem', 'Timer', hasNotes ? 'Note' : ''),
     rule,
     ...body,
     rule,
@@ -155,27 +169,33 @@ export function reportHtml(report: WeeklyReport | MonthlyReport): string {
       ? `Uge ${report.weekNumber} / ${report.startDate.slice(0, 4)}`
       : `Månedsregnskab – ${monthTitle(report)}`;
   const cell = 'padding:6px 12px;border:1px solid #c4c9d4;';
-  const head = ['Dato', 'Mødt', 'Gået hjem', 'Timer']
+  const shown = report.days.filter(isShownInReport);
+  const hasNotes = shown.some((day) => day.entry && oneLineNote(day.entry.notes));
+  const columns = hasNotes ? 5 : 4;
+  const head = (
+    hasNotes ? ['Dato', 'Mødt', 'Gået hjem', 'Timer', 'Note'] : ['Dato', 'Mødt', 'Gået hjem', 'Timer']
+  )
     .map(
       (label, i) =>
         `<th style="${cell}background:#eceef3;text-align:${i === 3 ? 'right' : 'left'};">${label}</th>`,
     )
     .join('');
-  const rows = report.days
-    .flatMap((day) => {
+  const rows = shown
+    .map((day) => {
+      const note = day.entry ? oneLineNote(day.entry.notes) : '';
+      let cells: string[];
       if (day.entry) {
         const absence = absenceLabel(day.entry.dayType);
-        if (absence) return [[dottedDate(day.date), absence, '', '']];
-        return [
-          [
-            dottedDate(day.date),
-            day.entry.startTime,
-            day.entry.endTime,
-            formatHours(day.entry.calculatedHours),
-          ],
-        ];
-      }
-      return day.isMissing ? [[dottedDate(day.date), 'MANGLER REGISTRERING', '', '']] : [];
+        cells = absence
+          ? [dottedDate(day.date), absence, '', '']
+          : [
+              dottedDate(day.date),
+              day.entry.startTime,
+              day.entry.endTime,
+              formatHours(day.entry.calculatedHours),
+            ];
+      } else cells = [dottedDate(day.date), 'MANGLER REGISTRERING', '', ''];
+      return hasNotes ? [...cells, note] : cells;
     })
     .map(
       (cells) =>
@@ -187,7 +207,7 @@ export function reportHtml(report: WeeklyReport | MonthlyReport): string {
           .join('')}</tr>`,
     )
     .join('');
-  const total = `<tr><td colspan="3" style="${cell}font-weight:bold;">I alt</td><td style="${cell}font-weight:bold;text-align:right;">${formatHours(report.registeredHours)}</td></tr>`;
+  const total = `<tr><td colspan="3" style="${cell}font-weight:bold;">I alt</td><td style="${cell}font-weight:bold;text-align:right;">${formatHours(report.registeredHours)}</td>${columns === 5 ? `<td style="${cell}"></td>` : ''}</tr>`;
   return (
     `<p style="font-family:Arial,sans-serif;font-weight:bold;">${escapeHtml(title)}</p>` +
     `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;"><thead><tr>${head}</tr></thead><tbody>${rows}${total}</tbody></table>`

@@ -12,6 +12,16 @@ export const ACCENT_COLORS = [
   { label: 'Lilla', value: '#9333ea' },
   { label: 'Orange', value: '#ea580c' },
   { label: 'Rød', value: '#dc2626' },
+  { label: 'Marineblå', value: '#1d4ed8' },
+  { label: 'Himmelblå', value: '#0369a1' },
+  { label: 'Cyan', value: '#0e7490' },
+  { label: 'Skovgrøn', value: '#166534' },
+  { label: 'Oliven', value: '#4d7c0f' },
+  { label: 'Karamel', value: '#b45309' },
+  { label: 'Bordeaux', value: '#9f1239' },
+  { label: 'Rosa', value: '#be185d' },
+  { label: 'Magenta', value: '#a21caf' },
+  { label: 'Skifer', value: '#475569' },
 ] as const;
 
 export const APPEARANCE_STORAGE_KEY = 'timeregnskab:appearance';

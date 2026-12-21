@@ -1,6 +1,7 @@
-import { Check, ExternalLink, LogOut, Plus, TriangleAlert } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, ExternalLink, LogOut, Plus, TriangleAlert } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { MadeBy } from '../components/MadeBy';
 import { AppVersion } from '../components/AppVersion';
 import { AccentPicker, ThemePicker } from '../components/AppearancePicker';
 import { PageHeader } from '../components/PageHeader';
@@ -503,6 +504,17 @@ export function Settings() {
         <AppVersion />
       </SettingsSection>
 
+      <SettingsSection id="s-manual" title="Manual">
+        <Link to="/manual" className="manual-link">
+          <BookOpen size={20} aria-hidden="true" />
+          <span>
+            <strong>Sådan bruger du appen</strong>
+            <small>Registrering, flere arbejdsgivere, mail, Excel og påmindelser</small>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+      </SettingsSection>
+
       <SettingsSection id="s-account" title="Konto">
         <button type="button" className="secondary-button" onClick={logout}>
           <LogOut size={17} aria-hidden="true" /> Log ud
@@ -533,6 +545,7 @@ export function Settings() {
           {saving ? 'Gemmer…' : 'Gem ændringer'}
         </button>
       </div>
+      <MadeBy />
     </section>
   );
 }
