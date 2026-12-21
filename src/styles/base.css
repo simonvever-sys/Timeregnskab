@@ -71,10 +71,18 @@ textarea:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
 /* Big readable figures: condensed, tabular, lining. */
 .numeral {
-  font-stretch: 76%;
-  font-weight: 640;
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -108,7 +116,7 @@ textarea {
   width: 100%;
   min-height: 48px;
   padding: 11px 14px;
-  border: 1px solid var(--line-strong);
+  border: var(--bw) solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
   font-weight: 450;
@@ -165,7 +173,7 @@ input[type='checkbox'] {
   min-height: 48px;
   padding: 0 18px;
   border-radius: var(--radius-control);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -178,13 +186,19 @@ input[type='checkbox'] {
   border: 0;
   background: var(--accent-strong);
   color: var(--on-accent);
+  /* Keycap: a solid lip underneath that the button presses into. */
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--accent-strong) 55%, #000);
 }
 
 .primary-button:hover:not(:disabled) {
   background: color-mix(in oklab, var(--accent-strong) 90%, #000);
 }
 
-.primary-button:active:not(:disabled),
+.primary-button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 transparent;
+}
+
 .secondary-button:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -195,13 +209,12 @@ input[type='checkbox'] {
 }
 
 .secondary-button {
-  border: 1px solid var(--line-strong);
+  border: var(--bw) solid var(--edge);
   background: var(--surface);
   color: var(--ink);
 }
 
 .secondary-button:hover:not(:disabled) {
-  border-color: var(--accent-line);
   background: var(--accent-soft);
 }
 
@@ -366,5 +379,16 @@ input[type='checkbox'] {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+@media (min-width: 900px) {
+  .page {
+    margin: 0;
+    max-width: 760px;
+  }
+
+  .page--wide {
+    max-width: 1180px;
   }
 }

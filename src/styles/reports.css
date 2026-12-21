@@ -30,7 +30,7 @@
 
 .timesheet {
   padding: 18px 18px 14px;
-  border: 1px solid var(--line-strong);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }

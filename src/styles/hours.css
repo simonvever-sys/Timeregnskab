@@ -64,7 +64,7 @@
   display: grid;
   gap: 12px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -93,7 +93,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px;
-  border: 1px solid var(--line);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }

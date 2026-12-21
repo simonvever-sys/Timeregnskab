@@ -3,19 +3,25 @@
  * --accent is the only value set from JS (see utils/appearance.ts); the rest of the accent family is derived here.
  */
 :root {
-  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'IBM Plex Sans', system-ui,
+    sans-serif;
 
   --accent: #4f46e5;
   --on-accent: #fff;
 
   /* Neutrals – light */
-  --paper: #f3f4f7;
+  --paper: #e2e5e9;
   --surface: #fff;
-  --sunken: #eceef3;
-  --ink: #12151c;
-  --muted: #586070;
-  --line: #dde0e7;
-  --line-strong: #c4c9d4;
+  --sunken: #eef0f3;
+  --ink: #101319;
+  --muted: #4d5565;
+  --line: #cdd2da;
+  --line-strong: #9aa2b0;
+  --edge: #101319; /* the hard rule around panels */
+  --side-bg: #101319;
+  --side-ink: #eceef4;
+  --side-muted: #a3abbb;
   --good: #17703f;
   --bad: #b4281f;
 
@@ -27,9 +33,10 @@
   --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 38%, transparent);
 
   /* Shape + rhythm */
-  --radius-panel: 16px;
-  --radius-control: 12px;
-  --radius-small: 8px;
+  --radius-panel: 6px;
+  --radius-control: 6px;
+  --radius-small: 3px;
+  --bw: 1.5px;
   --gutter: 16px;
   --nav-height: 64px;
 
@@ -37,13 +44,15 @@
 }
 
 :root[data-theme='dark'] {
-  --paper: #0e1117;
-  --surface: #161a22;
-  --sunken: #1e232d;
+  --paper: #0a0c10;
+  --surface: #12151b;
+  --sunken: #1a1e26;
   --ink: #eef0f5;
-  --muted: #9fa7b8;
-  --line: #272d39;
-  --line-strong: #3a4252;
+  --muted: #a1a9ba;
+  --line: #262c37;
+  --line-strong: #444c5c;
+  --edge: #4a5264;
+  --side-bg: #12151b;
   --good: #52c98f;
   --bad: #ff8f86;
   --accent-strong: color-mix(in oklab, var(--accent) 80%, #000);
