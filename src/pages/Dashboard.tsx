@@ -157,38 +157,49 @@ export function Dashboard() {
           )}
         </section>
 
-        <section className="week-panel" aria-labelledby="week-heading">
-          <div className="week-panel__head">
-            <h2 id="week-heading">Uge {getISOWeek(now)}</h2>
-            <Link to="/hours" className="text-link">
-              Se alle uger <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <WeekBars days={days} dailyTarget={dailyTarget} />
-          {week && (
-            <div className="week-panel__total">
-              <p className="tabular">
-                <strong className="numeral">{formatHours(week.registeredHours)}</strong> af{' '}
-                {formatHours(week.expectedHours)} timer
-              </p>
-              <div className="progress-line" aria-hidden="true">
-                <span style={{ width: `${progress}%` }} />
-              </div>
+        <div className="dashboard__side">
+          <section className="week-panel" aria-labelledby="week-heading">
+            <div className="week-panel__head">
+              <h2 id="week-heading">Uge {getISOWeek(now)}</h2>
+              <Link to="/hours" className="text-link">
+                Se alle uger <ArrowRight size={15} aria-hidden="true" />
+              </Link>
             </div>
-          )}
+            <WeekBars days={days} dailyTarget={dailyTarget} />
+            {week && (
+              <div className="week-panel__total">
+                <p className="tabular">
+                  <strong className="numeral">{formatHours(week.registeredHours)}</strong> af{' '}
+                  {formatHours(week.expectedHours)} timer
+                </p>
+                <div className="progress-line" aria-hidden="true">
+                  <span style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+            )}
+          </section>
+
           {month && (
-            <dl className="week-panel__month">
+            <section className="month-panel" aria-label="Måneden indtil nu">
               <div>
-                <dt>{new Intl.DateTimeFormat('da-DK', { month: 'long' }).format(now)}</dt>
-                <dd className="tabular">{formatHours(month.registeredHours)} timer</dd>
+                <p className="month-panel__label">
+                  {new Intl.DateTimeFormat('da-DK', { month: 'long' }).format(now)}
+                </p>
+                <p className="month-panel__value numeral">
+                  {formatHours(month.registeredHours)}
+                  <span> timer</span>
+                </p>
               </div>
               <div>
-                <dt>I forhold til norm</dt>
-                <dd className="tabular">{formatSigned(month.difference)} timer</dd>
+                <p className="month-panel__label">I forhold til norm</p>
+                <p className="month-panel__value numeral">
+                  {formatSigned(month.difference)}
+                  <span> timer</span>
+                </p>
               </div>
-            </dl>
+            </section>
           )}
-        </section>
+        </div>
       </div>
     </section>
   );

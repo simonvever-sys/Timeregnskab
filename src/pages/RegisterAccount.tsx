@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { describeAuthError } from '../services/authErrors';
 import { validatePassword } from '../services/authValidation';
 export function RegisterAccount() {
   const [form, setForm] = useState({ name: '', workplace: '', email: '', password: '', confirm: '' });
@@ -27,7 +28,7 @@ export function RegisterAccount() {
     });
     if (authError || !data.user) {
       setBusy(false);
-      return setError(authError?.message ?? 'Kontoen kunne ikke oprettes.');
+      return setError(authError ? describeAuthError(authError) : 'Kontoen kunne ikke oprettes.');
     }
     if (data.session) {
       await supabase.from('profiles').upsert({

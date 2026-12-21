@@ -10,10 +10,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  height: 56px;
-  padding: 0 var(--gutter);
+  height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--gutter) 0;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--bw) solid var(--edge);
 }
 
 .brand {
@@ -21,8 +21,9 @@
   align-items: center;
   gap: 10px;
   color: var(--ink);
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 19px;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -54,7 +55,7 @@
   align-items: end;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--surface) 94%, transparent);
-  border-top: 1px solid var(--line);
+  border-top: var(--bw) solid var(--edge);
   backdrop-filter: blur(14px);
 }
 
@@ -102,10 +103,12 @@
   width: 52px;
   height: 52px;
   margin-top: -22px;
-  border-radius: 18px;
+  border-radius: 10px;
   background: var(--accent-strong);
   color: var(--on-accent);
-  box-shadow: 0 0 0 5px var(--paper);
+  box-shadow:
+    0 0 0 5px var(--paper),
+    0 3px 0 5px color-mix(in oklab, var(--accent-strong) 55%, #000);
 }
 
 .nav-item--primary.is-active::before {
@@ -120,18 +123,43 @@
   color: var(--accent-text);
 }
 
-/* ---------- Desktop: navigation moves into the top bar ---------- */
+/* ---------- Desktop: a dark sidebar, content to its right ---------- */
 
-@media (min-width: 860px) {
+@media (min-width: 900px) {
+  .app-shell {
+    padding-left: 252px;
+  }
+
   .topbar {
-    height: 64px;
-    padding: 0 max(24px, calc((100vw - 1032px) / 2));
+    position: fixed;
+    z-index: 30;
+    inset: 0 auto 0 0;
+    width: 252px;
+    height: 100dvh;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 32px;
+    padding: 28px 16px 20px;
+    background: var(--side-bg);
+    border-bottom: 0;
+    border-right: var(--bw) solid var(--edge);
+  }
+
+  .brand {
+    padding: 0 8px;
+    color: var(--side-ink);
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 700;
   }
 
   .main-nav {
     position: static;
     display: flex;
-    gap: 4px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
     padding: 0;
     background: none;
     border: 0;
@@ -140,33 +168,43 @@
 
   .nav-item {
     flex-direction: row;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    font-size: 15px;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 12px;
+    color: var(--side-muted);
+    font-size: 15.5px;
+    font-weight: 500;
   }
 
   .nav-item:hover {
-    background: var(--sunken);
+    background: rgb(255 255 255 / 0.07);
+    color: var(--side-ink);
   }
 
-  .nav-item.is-active {
-    background: var(--accent-soft);
+  .nav-item.is-active,
+  .nav-item--primary.is-active {
+    background: var(--accent-strong);
+    color: var(--on-accent);
+    font-weight: 600;
   }
 
   .nav-item.is-active::before {
     display: none;
   }
 
+  /* Registrer is the daily action: a separate block at the bottom of the nav. */
   .nav-item--primary {
-    margin-left: 8px;
-    background: var(--accent-strong);
-    color: var(--on-accent);
+    order: -1;
+    margin-bottom: 14px;
+    border: var(--bw) solid var(--side-muted);
+    color: var(--side-ink);
+    font-weight: 600;
   }
 
-  .nav-item--primary:hover,
-  .nav-item--primary.is-active {
-    background: color-mix(in oklab, var(--accent-strong) 88%, #000);
+  .nav-item--primary:hover {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
     color: var(--on-accent);
   }
 
@@ -177,10 +215,13 @@
     border-radius: 0;
     background: none;
     box-shadow: none;
+    color: inherit;
   }
 
   .main-content {
-    padding: 40px 24px 72px;
-    gap: 24px;
+    max-width: 1240px;
+    margin: 0;
+    padding: 48px 56px 80px;
+    gap: 28px;
   }
 }

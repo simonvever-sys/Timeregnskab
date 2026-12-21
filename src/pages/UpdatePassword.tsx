@@ -1,7 +1,7 @@
 import { Eye, EyeOff, LockKeyhole, ArrowRight } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import { arrivedViaRecoveryLink, recoveryLinkError, supabase } from '../lib/supabase';
 import { validatePassword } from '../services/authValidation';
 
 export function UpdatePassword() {
@@ -27,9 +27,8 @@ export function UpdatePassword() {
     });
     supabase.auth.getSession().then(({ data: sessionData }) => {
       if (!mounted) return;
-      const isRecoveryLink =
-        new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery';
-      if (sessionData.session && isRecoveryLink) setRecoveryReady(true);
+      // The address bar is already cleaned by now, so use what was captured when the page first loaded.
+      if (sessionData.session && arrivedViaRecoveryLink) setRecoveryReady(true);
       setChecking(false);
     });
     return () => {
@@ -60,7 +59,11 @@ export function UpdatePassword() {
     return (
       <div>
         <h1>Reset-linket er ugyldigt</h1>
-        <p className="auth-intro">Linket er udløbet eller allerede brugt. Bed om et nyt reset-link.</p>
+        <p className="auth-intro">
+          {recoveryLinkError === 'otp_expired'
+            ? 'Linket er udløbet eller allerede brugt. Nogle mailprogrammer åbner links automatisk, så prøv at åbne det nye link direkte fra mailen.'
+            : 'Linket er udløbet eller allerede brugt. Bed om et nyt reset-link.'}
+        </p>
         <Link className="primary-button full" to="/forgot-password">
           Send nyt reset-link <ArrowRight size={18} />
         </Link>

@@ -5,6 +5,7 @@ import { useReminderScheduler } from '../hooks/useReminderScheduler';
 import { BrandMark } from './Logo';
 import { NetworkStatus } from './NetworkStatus';
 import { InstallGuide } from './InstallGuide';
+import { UpdateBanner } from './UpdateBanner';
 
 // "Registrer" sits in the middle: it is the action used every single day, so it gets the easiest thumb position.
 const navigation = [
@@ -20,6 +21,7 @@ export function Layout() {
   return (
     <div className="app-shell">
       <NetworkStatus />
+      <UpdateBanner />
       <header className="topbar">
         <NavLink to="/" className="brand" aria-label="Timeregnskab, forside">
           <BrandMark />

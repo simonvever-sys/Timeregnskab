@@ -1,35 +1,46 @@
 .dashboard__intro {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .dashboard__intro h1 {
-  font-size: clamp(30px, 8vw, 40px);
+  font-size: clamp(34px, 9vw, 56px);
+  font-stretch: 85%;
+  font-weight: 750;
+  line-height: 1.02;
   letter-spacing: -0.03em;
 }
 
-.dashboard__grid {
+.dashboard__grid,
+.dashboard__side {
   display: grid;
   align-items: start;
   gap: 16px;
 }
 
-/* ---------- Today: the one strong surface on the page ---------- */
+/* ---------- Today: a punch card, the one loud surface on the page ---------- */
 
 .today-panel,
 .week-panel {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 18px;
   padding: 20px;
-  border: 1px solid var(--line);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
 .today-panel {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 20px;
+  padding: 0 20px 24px;
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--on-accent);
 }
 
 .today-panel__head,
@@ -40,49 +51,102 @@
   gap: 12px;
 }
 
+.today-panel__head {
+  height: 60px;
+  border-bottom: 2px dashed rgb(255 255 255 / 0.5);
+}
+
+/* The two half-circles that make the dashed line read as a tear-off edge. */
+.today-panel::before,
+.today-panel::after {
+  content: '';
+  position: absolute;
+  top: 48px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.today-panel::before {
+  left: -13px;
+}
+
+.today-panel::after {
+  right: -13px;
+}
+
 .today-panel__head h2,
 .week-panel__head h2 {
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .today-panel__status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--good);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .today-panel__figure {
-  font-size: 64px;
+  font-size: clamp(76px, 22vw, 112px);
 }
 
 .today-panel__figure span {
-  font-size: 24px;
+  font-size: 26px;
   font-stretch: 90%;
   font-weight: 500;
-  color: var(--muted);
   letter-spacing: 0;
 }
 
 .today-panel__figure--empty {
-  font-size: 26px;
-  font-stretch: 100%;
-  font-weight: 650;
+  font-size: clamp(32px, 8vw, 42px);
+  font-stretch: 85%;
+  font-weight: 750;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.05;
 }
 
 .today-panel__times {
-  margin-top: -8px;
-  color: var(--muted);
-  font-size: 16px;
+  margin-top: -10px;
+  font-size: 17px;
 }
 
 .today-panel__actions {
   display: grid;
   gap: 10px;
+  margin-top: auto;
+}
+
+.today-panel > * {
+  min-width: 0;
+}
+
+.today-panel .primary-button {
+  background: #fff;
+  color: #101319;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.38);
+}
+
+.today-panel .primary-button:hover:not(:disabled) {
+  background: #eef0f5;
+}
+
+.today-panel .secondary-button {
+  border-color: #fff;
+  background: transparent;
+  color: #fff;
+}
+
+.today-panel .secondary-button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.today-panel .form-error {
+  color: #fff;
+  font-weight: 600;
 }
 
 .text-link {
@@ -92,7 +156,7 @@
   min-height: 40px;
   color: var(--accent-text);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -109,19 +173,31 @@
 
 .day-bar__track {
   position: relative;
-  height: 14px;
-  border-radius: 7px;
+  height: 18px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
   overflow: hidden;
 }
 
 .today-panel .day-bar__track {
-  background: color-mix(in oklab, var(--accent) 14%, var(--sunken));
+  background: rgb(255 255 255 / 0.22);
+}
+
+.today-panel .day-bar__fill {
+  background: #fff;
+}
+
+.today-panel .day-bar__plan {
+  border-color: #fff;
+}
+
+.today-panel .day-bar__ticks {
+  color: #fff;
 }
 
 .day-bar--compact .day-bar__track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 1px;
 }
 
 .day-bar__fill,
@@ -172,11 +248,11 @@
 
 .week-bars__day {
   display: grid;
-  grid-template-rows: auto 112px auto;
-  gap: 6px;
+  grid-template-rows: auto 132px auto;
+  gap: 8px;
   justify-items: center;
   padding: 6px 0 4px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-small);
   color: var(--ink);
   text-decoration: none;
 }
@@ -186,9 +262,12 @@
 }
 
 .week-bars__value {
-  min-height: 18px;
-  font-size: 17px;
-  font-weight: 600;
+  min-height: 20px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-stretch: 85%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .week-bars__col {
@@ -196,29 +275,38 @@
   display: flex;
   align-items: flex-end;
   width: 100%;
-  max-width: 44px;
+  max-width: 52px;
+  border: var(--bw) solid var(--line-strong);
   border-radius: var(--radius-small);
-  background: var(--sunken);
+  /* Hatching marks time that has not been filled in. */
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in oklab, var(--line-strong) 45%, transparent) 5px 6px
+  );
   overflow: visible;
 }
 
 .week-bars__fill {
   width: 100%;
   min-height: 0;
-  border-radius: var(--radius-small);
-  background: color-mix(in oklab, var(--accent) 62%, var(--sunken));
+  background: var(--ink);
+}
+
+.week-bars__day.is-today .week-bars__col {
+  border-color: var(--accent-strong);
 }
 
 .week-bars__day.is-today .week-bars__fill {
-  background: var(--accent);
+  background: var(--accent-strong);
 }
 
 .week-bars__goal {
   position: absolute;
-  left: -5px;
-  right: -5px;
+  left: -7px;
+  right: -7px;
   z-index: 1;
-  border-top: 2px dashed var(--line-strong);
+  border-top: 2px dashed var(--accent-strong);
   pointer-events: none;
 }
 
@@ -234,8 +322,8 @@
 
 .week-panel__total {
   display: grid;
-  gap: 8px;
-  padding-top: 4px;
+  gap: 10px;
+  padding-top: 6px;
 }
 
 .week-panel__total p {
@@ -245,60 +333,90 @@
 
 .week-panel__total strong {
   color: var(--ink);
-  font-size: 30px;
+  font-size: 40px;
 }
 
 .progress-line {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--sunken);
+  height: 12px;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-small);
+  background: var(--surface);
   overflow: hidden;
 }
 
 .progress-line span {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
+  background: var(--accent-strong);
 }
 
-.week-panel__month {
+/* ---------- Month ---------- */
+
+.month-panel {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
-.week-panel__month dt {
+.month-panel > div {
+  display: grid;
+  gap: 6px;
+  padding: 16px 20px 18px;
+}
+
+.month-panel > div + div {
+  border-left: var(--bw) solid var(--edge);
+}
+
+.month-panel__label {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.week-panel__month > div:first-child dt {
+.month-panel > div:first-child .month-panel__label {
   text-transform: capitalize;
 }
 
-.week-panel__month dd {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 650;
+.month-panel__value {
+  font-size: 40px;
 }
 
-@media (min-width: 860px) {
+.month-panel__value span {
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 15px;
+  font-stretch: 100%;
+  font-weight: 500;
+}
+
+@media (min-width: 1000px) {
   .dashboard__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 20px;
+    grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr);
+    gap: 24px;
+    align-items: stretch;
   }
 
-  .today-panel,
+  .today-panel {
+    padding: 0 28px 32px;
+  }
+
+  .today-panel__head {
+    height: 68px;
+  }
+
+  .today-panel::before,
+  .today-panel::after {
+    top: 56px;
+  }
+
   .week-panel {
-    padding: 28px;
+    padding: 24px 28px 28px;
   }
 
-  .today-panel__actions {
-    grid-template-columns: auto auto;
-    justify-content: start;
+  .dashboard__side {
+    gap: 24px;
   }
 }

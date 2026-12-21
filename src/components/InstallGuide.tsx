@@ -44,7 +44,7 @@ export function InstallGuide() {
       <p>
         {canInstall
           ? 'Installer Timeregnskab på din startskærm for hurtig adgang.'
-          : 'Installer appen: tryk Del og vælg Føj til hjemmeskærm.'}
+          : 'Installer appen: tryk på Del-ikonet i Safari, og vælg Føj til hjemmeskærm. Så virker påmindelser også.'}
       </p>
       {canInstall && (
         <button type="button" className="quiet-button" onClick={install}>

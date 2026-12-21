@@ -45,3 +45,70 @@
   width: 40px;
   height: 40px;
 }
+
+/* ---------- Update banner ---------- */
+
+.update-banner {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: calc(var(--nav-height) + 16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(calc(100% - 24px), 520px);
+  padding: 10px 10px 10px 16px;
+  transform: translateX(-50%);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.18);
+  font-size: 15px;
+}
+
+.update-banner p {
+  flex: 1;
+  margin: 0;
+}
+
+.update-banner svg {
+  flex: none;
+}
+
+.update-banner__action,
+.update-banner__later {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.update-banner__action {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+.update-banner__later {
+  background: transparent;
+  color: inherit;
+}
+
+.update-banner--done {
+  background: var(--good);
+  color: #fff;
+}
+
+@media (min-width: 900px) {
+  .update-banner {
+    bottom: 24px;
+    left: calc(50% + 126px);
+  }
+}
+
+.app-version {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
