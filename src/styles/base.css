@@ -394,9 +394,16 @@ input[type='checkbox'] {
 }
 
 .made-by {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
   margin: 8px 0 0;
   padding-bottom: 8px;
   color: var(--muted);
   font-size: 13px;
-  text-align: center;
+}
+
+.made-by img {
+  border-radius: 6px;
+  background: #000;
 }
