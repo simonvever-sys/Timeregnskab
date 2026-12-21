@@ -1,6 +1,7 @@
 import { Check, ExternalLink, LogOut, TriangleAlert } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AppVersion } from '../components/AppVersion';
 import { AccentPicker, ThemePicker } from '../components/AppearancePicker';
 import { PageHeader } from '../components/PageHeader';
 import { WorkDaysPicker } from '../components/WorkDaysPicker';
@@ -365,6 +366,10 @@ export function Settings() {
           />
           <span className="field-hint">påmindelser pr. dag</span>
         </label>
+      </SettingsSection>
+
+      <SettingsSection id="s-app" title="Appen">
+        <AppVersion />
       </SettingsSection>
 
       <SettingsSection id="s-account" title="Konto">

@@ -7,9 +7,9 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-sans/700.css';
 import App from './App';
 import { applyAppearance, readAppearance } from './utils/appearance';
-import { registerSW } from 'virtual:pwa-register';
+import { initUpdates } from './services/updateService';
 applyAppearance(readAppearance() ?? { theme: 'system', accentColor: '#4f46e5' });
-registerSW({ immediate: true });
+initUpdates();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
