@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  combineSchedules,
   decideReminder,
   localMoment,
   logKey,
@@ -108,5 +109,19 @@ describe('shared reminder rules', () => {
     expect(planReminders({ now: saturday, users: [user], registered: new Set(), log: new Map() })).toEqual(
       [],
     );
+  });
+});
+
+describe('combineSchedules', () => {
+  it('is null without jobs', () => {
+    expect(combineSchedules([])).toBeNull();
+  });
+  it('uses the union of work days and the earliest finishing time', () => {
+    expect(
+      combineSchedules([
+        { workDays: [1, 2, 3], usualEndTime: '16:00:00' },
+        { workDays: [3, 6], usualEndTime: '14:30:00' },
+      ]),
+    ).toEqual({ workDays: [1, 2, 3, 6], usualEndTime: '14:30:00' });
   });
 });

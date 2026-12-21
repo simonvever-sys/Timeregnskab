@@ -184,3 +184,19 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
 
 export const reminderText = (kind: 'first' | 'repeat'): string =>
   kind === 'first' ? 'Husk at registrere dine timer' : 'Du mangler stadig at registrere dine timer';
+
+/**
+ * A person with several employers gets one reminder a day, not one per job.
+ * It counts as a work day if any job has work that day, and the reminder follows the earliest finishing time.
+ * (Whether the day is "registered" is decided elsewhere: any entry, in any job, counts.)
+ */
+export function combineSchedules(jobs: Array<{ workDays: number[]; usualEndTime: string }>): {
+  workDays: number[];
+  usualEndTime: string;
+} | null {
+  if (!jobs.length) return null;
+  const days = new Set<number>();
+  for (const job of jobs) for (const day of job.workDays) days.add(day);
+  const earliestEnd = jobs.map((job) => job.usualEndTime).reduce((a, b) => (b < a ? b : a));
+  return { workDays: [...days].sort((a, b) => a - b), usualEndTime: earliestEnd };
+}

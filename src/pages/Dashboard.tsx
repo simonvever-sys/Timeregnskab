@@ -17,7 +17,8 @@ const LONG_DAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'
 const upsert = (list: TimeEntry[], entry: TimeEntry) => [...list.filter((e) => e.date !== entry.date), entry];
 
 export function Dashboard() {
-  const { user, profile } = useAuth();
+  const { user, profile, activeWorkplace } = useAuth();
+  const workplaceId = activeWorkplace?.id;
   const [weekEntries, setWeekEntries] = useState<TimeEntry[]>([]);
   const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
   const [saving, setSaving] = useState(false);
@@ -28,16 +29,18 @@ export function Dashboard() {
   const weekStart = startOfISOWeek(now);
 
   useEffect(() => {
-    if (!user || !profile) return;
+    if (!user || !profile || !workplaceId) return;
+    setWeekEntries([]);
+    setMonthEntries([]);
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    getEntriesForWeek(user.id, dateKey(weekStart), dateKey(addDays(weekStart, 6)))
+    getEntriesForWeek(user.id, dateKey(weekStart), dateKey(addDays(weekStart, 6)), workplaceId)
       .then(setWeekEntries)
       .catch(() => {});
-    getEntriesForWeek(user.id, dateKey(monthStart), todayKey)
+    getEntriesForWeek(user.id, dateKey(monthStart), todayKey, workplaceId)
       .then(setMonthEntries)
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, profile, todayKey]);
+  }, [user, workplaceId, todayKey]);
 
   const today = weekEntries.find((entry) => entry.date === todayKey) ?? null;
   const usualStart = profile?.usual_start_time.slice(0, 5) ?? '';
@@ -71,12 +74,13 @@ export function Dashboard() {
   }, [profile, weekEntries, todayKey]);
 
   async function registerUsualHours() {
-    if (!user || !profile) return;
+    if (!user || !profile || !workplaceId) return;
     setSaving(true);
     setSaveError('');
     try {
       const entry = await createEntry({
         userId: user.id,
+        workplaceId,
         date: todayKey,
         startTime: usualStart,
         endTime: usualEnd,

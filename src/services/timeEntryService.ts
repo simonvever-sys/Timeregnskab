@@ -7,6 +7,7 @@ import { fetchAllPages } from '../utils/pagination';
 type EntryRow = {
   id: string;
   user_id: string;
+  workplace_id?: string | null;
   work_date: string;
   start_time: string;
   end_time: string;
@@ -21,6 +22,7 @@ function mapEntry(row: EntryRow): TimeEntry {
   return {
     id: row.id,
     userId: row.user_id,
+    workplaceId: row.workplace_id ?? null,
     date: row.work_date,
     startTime,
     endTime,
@@ -36,38 +38,44 @@ function client() {
   if (!supabase) throw new Error('Supabase er ikke konfigureret.');
   return supabase;
 }
+/** Is there any registration today, in any job? Used by the reminder, which is about the whole day. */
 export async function getTodayEntry(userId: string, date: string) {
   return getEntryByDate(userId, date);
 }
-export async function getEntryByDate(userId: string, date: string): Promise<TimeEntry | null> {
-  const { data, error } = await client()
-    .from('time_entries')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('work_date', date)
-    .maybeSingle();
+/** Without a workplace id this looks across all of the user's jobs. */
+export async function getEntryByDate(
+  userId: string,
+  date: string,
+  workplaceId?: string,
+): Promise<TimeEntry | null> {
+  let query = client().from('time_entries').select('*').eq('user_id', userId).eq('work_date', date);
+  if (workplaceId) query = query.eq('workplace_id', workplaceId);
+  const { data, error } = await query.order('created_at').limit(1).maybeSingle();
   if (error) throw error;
   return data ? mapEntry(data) : null;
 }
-export async function getEntriesForWeek(userId: string, from: string, to: string): Promise<TimeEntry[]> {
-  const { data, error } = await client()
+export async function getEntriesForWeek(
+  userId: string,
+  from: string,
+  to: string,
+  workplaceId?: string,
+): Promise<TimeEntry[]> {
+  let query = client()
     .from('time_entries')
     .select('*')
     .eq('user_id', userId)
     .gte('work_date', from)
-    .lte('work_date', to)
-    .order('work_date');
+    .lte('work_date', to);
+  if (workplaceId) query = query.eq('workplace_id', workplaceId);
+  const { data, error } = await query.order('work_date');
   if (error) throw error;
   return (data ?? []).map(mapEntry);
 }
-export async function getAllEntries(userId: string): Promise<TimeEntry[]> {
+export async function getAllEntries(userId: string, workplaceId?: string): Promise<TimeEntry[]> {
   const rows = await fetchAllPages<EntryRow>(async (from, to) => {
-    const { data, error } = await client()
-      .from('time_entries')
-      .select('*')
-      .eq('user_id', userId)
-      .order('work_date')
-      .range(from, to);
+    let query = client().from('time_entries').select('*').eq('user_id', userId);
+    if (workplaceId) query = query.eq('workplace_id', workplaceId);
+    const { data, error } = await query.order('work_date').range(from, to);
     if (error) throw error;
     return data ?? [];
   });
@@ -75,6 +83,7 @@ export async function getAllEntries(userId: string): Promise<TimeEntry[]> {
 }
 export async function createEntry(input: {
   userId: string;
+  workplaceId: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -87,6 +96,7 @@ export async function createEntry(input: {
     .from('time_entries')
     .insert({
       user_id: input.userId,
+      workplace_id: input.workplaceId,
       work_date: input.date,
       start_time: input.startTime,
       end_time: input.endTime,

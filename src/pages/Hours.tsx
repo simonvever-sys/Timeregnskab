@@ -14,7 +14,8 @@ import '../styles/hours.css';
 const DAY_NAMES = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
 
 export function Hours() {
-  const { user, profile } = useAuth();
+  const { user, profile, activeWorkplace } = useAuth();
+  const workplaceId = activeWorkplace?.id;
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStart = searchParams.get('weekStart');
   const [anchor, setAnchor] = useState(() => {
@@ -36,12 +37,12 @@ export function Hours() {
   };
 
   useEffect(() => {
-    if (user)
-      getEntriesForWeek(user.id, dateKey(start), dateKey(end))
+    if (user && workplaceId)
+      getEntriesForWeek(user.id, dateKey(start), dateKey(end), workplaceId)
         .then(setEntries)
         .catch(() => setEntries([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, start.getTime()]);
+  }, [user, workplaceId, start.getTime()]);
 
   const byDate = new Map(entries.map((e) => [e.date, e]));
   const summary = profile ? getWeekSummary(entries, profile, start) : null;

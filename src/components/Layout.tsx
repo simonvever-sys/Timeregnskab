@@ -6,6 +6,7 @@ import { BrandMark } from './Logo';
 import { NetworkStatus } from './NetworkStatus';
 import { InstallGuide } from './InstallGuide';
 import { UpdateBanner } from './UpdateBanner';
+import { WorkplaceSwitcher } from './WorkplaceSwitcher';
 
 // "Registrer" sits in the middle: it is the action used every single day, so it gets the easiest thumb position.
 const navigation = [
@@ -27,6 +28,7 @@ export function Layout() {
           <BrandMark />
           <span>Timeregnskab</span>
         </NavLink>
+        <WorkplaceSwitcher />
         <nav className="main-nav" aria-label="Hovednavigation">
           {navigation.map(({ to, label, icon: Icon, end, primary }) => (
             <NavLink

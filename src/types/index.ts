@@ -23,9 +23,26 @@ export interface Profile {
   created_at: string;
   updated_at: string;
 }
+/** One employer. Job-specific settings live here; personal settings stay on the profile. */
+export interface Workplace {
+  id: string;
+  user_id: string;
+  name: string;
+  accent_color: string;
+  manager_email: string;
+  weekly_hours: number;
+  work_days: number[];
+  usual_start_time: string;
+  usual_end_time: string;
+  sort_order: number;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
 export interface TimeEntry {
   id: string;
   userId: string;
+  workplaceId?: string | null;
   date: string;
   startTime: string;
   endTime: string;

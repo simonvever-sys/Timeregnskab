@@ -9,13 +9,24 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import type { Profile } from '../types';
+import type { Profile, Workplace } from '../types';
+import {
+  listWorkplaces,
+  pickActiveWorkplace,
+  profileForWorkplace,
+  readStoredActiveId,
+  storeActiveId,
+} from '../services/workplaceService';
 import { applyAppearance, saveAppearance } from '../utils/appearance';
 
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
+  /** Personal settings, with the active job's settings merged in. */
   profile: Profile | null;
+  workplaces: Workplace[];
+  activeWorkplace: Workplace | null;
+  setActiveWorkplace: (id: string) => void;
   loading: boolean;
   configured: boolean;
   refreshProfile: () => Promise<void>;
@@ -25,7 +36,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [rawProfile, setProfile] = useState<Profile | null>(null);
+  const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   // True once the profile for the current user has been fetched (or failed). Without this, route guards
   // run while profile is still null and bounce deep links (e.g. /register from a notification) to /setup and then /.
@@ -34,10 +47,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = async () => {
     if (!supabase || !session?.user) {
       setProfile(null);
+      setWorkplaces([]);
       return;
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    const uid = session.user.id;
+    const [{ data }, jobs] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+      listWorkplaces(uid).catch(() => [] as Workplace[]),
+    ]);
     setProfile(data as Profile | null);
+    setWorkplaces(jobs);
+    setActiveId((current) => pickActiveWorkplace(jobs, current ?? readStoredActiveId(uid))?.id ?? null);
   };
 
   useEffect(() => {
@@ -51,7 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      if (!nextSession) setProfile(null);
+      if (!nextSession) {
+        setProfile(null);
+        setWorkplaces([]);
+        setActiveId(null);
+      }
       setLoading(false);
     });
     return () => listener.subscription.unsubscribe();
@@ -75,6 +99,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [userId]);
+  const activeWorkplace = useMemo(
+    () => workplaces.find((w) => w.id === activeId) ?? workplaces[0] ?? null,
+    [workplaces, activeId],
+  );
+  const profile = useMemo(
+    () => (rawProfile ? profileForWorkplace(rawProfile, activeWorkplace) : null),
+    [rawProfile, activeWorkplace],
+  );
+  const setActiveWorkplace = (id: string) => {
+    if (userId) storeActiveId(userId, id);
+    setActiveId(id);
+  };
   useLayoutEffect(() => {
     if (!profile) return;
     const appearance = { theme: profile.theme, accentColor: profile.accent_color };
@@ -87,6 +123,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       profile,
+      workplaces,
+      activeWorkplace,
+      setActiveWorkplace,
       loading: isLoading,
       configured: Boolean(supabase),
       refreshProfile,
@@ -94,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (supabase) await supabase.auth.signOut();
       },
     }),
-    [session, profile, isLoading],
+    [session, profile, workplaces, activeWorkplace, isLoading],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -6,6 +6,7 @@ import { BrandMark } from '../components/Logo';
 import { WorkDaysPicker } from '../components/WorkDaysPicker';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import { createWorkplace } from '../services/workplaceService';
 import { applyAppearance, type ThemePreference } from '../utils/appearance';
 
 const TOTAL_STEPS = 4;
@@ -23,7 +24,7 @@ interface WizardForm {
 }
 
 export function SetupWizard() {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, activeWorkplace, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [error, setError] = useState('');
@@ -88,6 +89,22 @@ export function SetupWizard() {
       updated_at: new Date().toISOString(),
     });
     if (saveError) return setError('Opsætningen kunne ikke gemmes. Prøv igen.');
+    // The job settings live on the workplace; a person who has none yet gets their first one here.
+    if (!activeWorkplace) {
+      try {
+        await createWorkplace(user.id, {
+          name: form.workplace.trim(),
+          accent_color: form.color,
+          manager_email: form.manager.trim(),
+          weekly_hours: Number(form.weekly),
+          work_days: form.days,
+          usual_start_time: form.start,
+          usual_end_time: form.end,
+        });
+      } catch {
+        return setError('Arbejdspladsen kunne ikke oprettes. Prøv igen.');
+      }
+    }
     await refreshProfile();
     navigate('/');
   }
