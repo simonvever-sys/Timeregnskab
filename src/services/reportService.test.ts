@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  reportTableLines,
   createMonthlyReport,
   createWeeklyReport,
   monthlyReportText,
@@ -11,6 +12,7 @@ const profile: Pick<Profile, 'weekly_hours' | 'work_days'> = { weekly_hours: 37,
 const entry = (date: string, hours: number): TimeEntry => ({
   id: date,
   userId: 'u',
+  dayType: 'work',
   date,
   startTime: '08:00',
   endTime: '16:00',
@@ -91,5 +93,39 @@ describe('report service', () => {
     expect(html).toContain('24.08.2026');
     expect(html).toContain('I alt');
     expect(html).not.toMatch(/<script/i);
+  });
+});
+
+describe('sick days and days off in the report', () => {
+  it('shows Syg and Fri instead of times', () => {
+    const base = {
+      id: 'x',
+      userId: 'u',
+      startTime: '00:00',
+      endTime: '00:00',
+      calculatedHours: 0,
+      notes: '',
+      createdAt: '',
+      updatedAt: '',
+    };
+    const days = [
+      {
+        date: '2026-12-15',
+        entry: { ...base, dayType: 'sick' as const, date: '2026-12-15' },
+        isWorkDay: true,
+        isMissing: false,
+      },
+      {
+        date: '2026-12-16',
+        entry: { ...base, dayType: 'off' as const, date: '2026-12-16' },
+        isWorkDay: true,
+        isMissing: false,
+      },
+    ];
+    const text = reportTableLines(days, 0).join('\n');
+    expect(text).toContain('15.12.2026');
+    expect(text).toMatch(/15\.12\.2026\s+Syg/);
+    expect(text).toMatch(/16\.12\.2026\s+Fri/);
+    expect(text).toContain('I alt: 0,0 timer');
   });
 });

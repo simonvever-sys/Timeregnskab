@@ -1,4 +1,4 @@
-import type { TimeEntry } from '../types';
+import type { DayType, TimeEntry } from '../types';
 import { calculateWorkHours } from './workTime';
 import { validateEntryTimes } from './timeEntryRules';
 import { supabase } from '../lib/supabase';
@@ -8,6 +8,7 @@ type EntryRow = {
   id: string;
   user_id: string;
   workplace_id?: string | null;
+  day_type?: DayType | null;
   work_date: string;
   start_time: string;
   end_time: string;
@@ -19,14 +20,16 @@ type EntryRow = {
 function mapEntry(row: EntryRow): TimeEntry {
   const startTime = row.start_time.slice(0, 5);
   const endTime = row.end_time.slice(0, 5);
+  const dayType = row.day_type ?? 'work';
   return {
     id: row.id,
     userId: row.user_id,
     workplaceId: row.workplace_id ?? null,
+    dayType,
     date: row.work_date,
     startTime,
     endTime,
-    calculatedHours: calculateWorkHours(startTime, endTime),
+    calculatedHours: dayType === 'work' ? calculateWorkHours(startTime, endTime) : 0,
     notes: row.notes ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -108,6 +111,30 @@ export async function createEntry(input: {
   if (error) throw error;
   return mapEntry(data);
 }
+/** Marks a whole day as sick or off. No times, no hours; the day counts as registered. */
+export async function createAbsence(input: {
+  userId: string;
+  workplaceId: string;
+  date: string;
+  dayType: Exclude<DayType, 'work'>;
+}): Promise<TimeEntry> {
+  const { data, error } = await client()
+    .from('time_entries')
+    .insert({
+      user_id: input.userId,
+      workplace_id: input.workplaceId,
+      work_date: input.date,
+      start_time: '00:00',
+      end_time: '00:00',
+      calculated_hours: 0,
+      notes: '',
+      day_type: input.dayType,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return mapEntry(data);
+}
 export async function updateEntry(
   id: string,
   input: { startTime: string; endTime: string; notes?: string },
@@ -122,6 +149,7 @@ export async function updateEntry(
       end_time: input.endTime,
       calculated_hours: hours,
       notes: input.notes ?? '',
+      day_type: 'work',
       updated_at: new Date().toISOString(),
     })
     .eq('id', id)

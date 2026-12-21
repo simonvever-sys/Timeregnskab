@@ -8,6 +8,8 @@ export interface WeekBarDay {
   /** Full name for screen readers, e.g. "mandag". */
   name: string;
   hours: number | null;
+  /** "Syg" or "Fri" when the day is marked as such; shown instead of the hours. */
+  note?: string;
   isToday: boolean;
   to: string;
 }
@@ -20,7 +22,11 @@ export function WeekBars({ days, dailyTarget }: { days: WeekBarDay[]; dailyTarge
     <ol className="week-bars" aria-label="Timer pr. dag denne uge">
       {days.map((day) => {
         const height = day.hours === null ? 0 : Math.min(100, (day.hours / scaleMax) * 100);
-        const spoken = day.hours === null ? 'ikke registreret' : `${formatHours(day.hours)} timer`;
+        const spoken = day.note
+          ? day.note.toLowerCase()
+          : day.hours === null
+            ? 'ikke registreret'
+            : `${formatHours(day.hours)} timer`;
         return (
           <li key={day.key}>
             <Link
@@ -29,7 +35,7 @@ export function WeekBars({ days, dailyTarget }: { days: WeekBarDay[]; dailyTarge
               aria-label={`${day.name}: ${spoken}`}
             >
               <span className="week-bars__value numeral">
-                {day.hours === null ? '' : formatHours(day.hours)}
+                {day.note ?? (day.hours === null ? '' : formatHours(day.hours))}
               </span>
               <span className="week-bars__col">
                 <span className="week-bars__goal" style={{ bottom: `${goal}%` }} />
