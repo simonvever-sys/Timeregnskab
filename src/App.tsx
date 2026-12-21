@@ -18,6 +18,7 @@ import { Hours } from './pages/Hours';
 import { Reports } from './pages/Reports';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { Settings } from './pages/Settings';
+import { Manual } from './pages/Manual';
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
               <Route path="/hours" element={<Hours />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/manual" element={<Manual />} />
             </Route>
           </Route>
         </Routes>

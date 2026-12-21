@@ -145,3 +145,8 @@
   padding: 0 10px;
   font-size: 15px;
 }
+
+.timesheet__note {
+  max-width: 22ch;
+  overflow-wrap: anywhere;
+}

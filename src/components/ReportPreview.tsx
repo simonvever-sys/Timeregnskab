@@ -8,6 +8,8 @@ import { composeMonthlyEmail, composeWeeklyEmail, openMailClient } from '../serv
 import {
   createMonthlyReport,
   createWeeklyReport,
+  isShownInReport,
+  oneLineNote,
   reportHtml,
   reportPlainText,
   type MonthlyReport,
@@ -261,6 +263,8 @@ function Timesheet({ kind, days, registered, expected, difference, missing, owne
   // Days off without hours are noise; keep every working day (so gaps are visible) and any day with hours.
   const rows =
     kind === 'month' ? days.filter((day) => day.entry) : days.filter((day) => day.entry || day.isWorkDay);
+  const shownRows = rows.filter(isShownInReport);
+  const hasNotes = shownRows.some((day) => day.entry && oneLineNote(day.entry.notes));
   return (
     <article className="timesheet">
       {owner && <p className="timesheet__owner">{owner}</p>}
@@ -274,10 +278,11 @@ function Timesheet({ kind, days, registered, expected, difference, missing, owne
             <th scope="col" className="num">
               Timer
             </th>
+            {hasNotes && <th scope="col">Note</th>}
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ date, entry }) => (
+          {shownRows.map(({ date, entry }) => (
             <tr key={date} className={entry ? '' : 'is-empty'}>
               <th scope="row">{dayLabel(date)}</th>
               {entry && absenceLabel(entry.dayType) ? (
@@ -291,6 +296,7 @@ function Timesheet({ kind, days, registered, expected, difference, missing, owne
                 </>
               )}
               <td className="num tabular">{entry ? formatHours(entry.calculatedHours) : '–'}</td>
+              {hasNotes && <td className="timesheet__note">{entry ? oneLineNote(entry.notes) : ''}</td>}
             </tr>
           ))}
         </tbody>
@@ -300,6 +306,7 @@ function Timesheet({ kind, days, registered, expected, difference, missing, owne
               I alt
             </th>
             <td className="num tabular">{formatHours(registered)}</td>
+            {hasNotes && <td />}
           </tr>
           <tr>
             <th scope="row" colSpan={3}>

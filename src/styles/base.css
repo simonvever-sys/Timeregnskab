@@ -392,3 +392,11 @@ input[type='checkbox'] {
     max-width: 1180px;
   }
 }
+
+.made-by {
+  margin: 8px 0 0;
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}

@@ -97,7 +97,7 @@ describe('report service', () => {
 });
 
 describe('sick days and days off in the report', () => {
-  it('shows Syg and Fri instead of times', () => {
+  it('shows Syg instead of times and leaves Fri out', () => {
     const base = {
       id: 'x',
       userId: 'u',
@@ -125,7 +125,40 @@ describe('sick days and days off in the report', () => {
     const text = reportTableLines(days, 0).join('\n');
     expect(text).toContain('15.12.2026');
     expect(text).toMatch(/15\.12\.2026\s+Syg/);
-    expect(text).toMatch(/16\.12\.2026\s+Fri/);
+    expect(text).not.toContain('16.12.2026');
     expect(text).toContain('I alt: 0,0 timer');
+  });
+});
+
+describe('notes and days off in the report', () => {
+  const base = {
+    id: 'x',
+    userId: 'u',
+    startTime: '08:00',
+    endTime: '16:00',
+    calculatedHours: 8,
+    createdAt: '',
+    updatedAt: '',
+  };
+  const day = (date: string, notes: string, dayType: 'work' | 'off' = 'work') => ({
+    date,
+    entry: { ...base, date, notes, dayType },
+    isWorkDay: true,
+    isMissing: false,
+  });
+  it('adds a Note column with the note when any day has one', () => {
+    const text = reportTableLines([day('2026-12-15', 'Lager 3, Odense'), day('2026-12-16', '')], 16).join(
+      '\n',
+    );
+    expect(text).toContain('Note');
+    expect(text).toMatch(/15\.12\.2026\s+08:00\s+16:00\s+8,0\s+Lager 3, Odense/);
+  });
+  it('has no Note column when there are no notes', () => {
+    expect(reportTableLines([day('2026-12-15', '')], 8).join('\n')).not.toContain('Note');
+  });
+  it('leaves days off out of the table', () => {
+    const text = reportTableLines([day('2026-12-15', '', 'off'), day('2026-12-16', '')], 8).join('\n');
+    expect(text).not.toContain('15.12.2026');
+    expect(text).toContain('16.12.2026');
   });
 });

@@ -58,7 +58,9 @@ export function filterAndSortEntries(
   return entries
     .filter(
       (entry) =>
-        (!resolved.from || entry.date >= resolved.from) && (!resolved.to || entry.date <= resolved.to),
+        entry.dayType !== 'off' &&
+        (!resolved.from || entry.date >= resolved.from) &&
+        (!resolved.to || entry.date <= resolved.to),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
 }
