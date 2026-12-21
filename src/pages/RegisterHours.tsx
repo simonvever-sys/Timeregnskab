@@ -44,8 +44,9 @@ export function RegisterHours() {
       .then((found) => {
         setEntry(found);
         if (found) {
-          setStart(found.startTime);
-          setEnd(found.endTime);
+          const absent = found.dayType !== 'work';
+          setStart(absent ? usualStart : found.startTime);
+          setEnd(absent ? usualEnd : found.endTime);
           setNotes(found.notes);
         } else {
           setStart(usualStart);

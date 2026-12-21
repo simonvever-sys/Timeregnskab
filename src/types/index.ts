@@ -39,10 +39,13 @@ export interface Workplace {
   created_at: string;
   updated_at: string;
 }
+/** A normal workday, a sick day or a day off. Sick and off days have no times and zero hours. */
+export type DayType = 'work' | 'sick' | 'off';
 export interface TimeEntry {
   id: string;
   userId: string;
   workplaceId?: string | null;
+  dayType: DayType;
   date: string;
   startTime: string;
   endTime: string;

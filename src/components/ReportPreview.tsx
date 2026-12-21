@@ -1,3 +1,4 @@
+import { absenceLabel } from '../utils/dayType';
 import { ChevronLeft, ChevronRight, ClipboardCopy, Download, Mail, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -279,8 +280,16 @@ function Timesheet({ kind, days, registered, expected, difference, missing, owne
           {rows.map(({ date, entry }) => (
             <tr key={date} className={entry ? '' : 'is-empty'}>
               <th scope="row">{dayLabel(date)}</th>
-              <td className="tabular">{entry?.startTime ?? '–'}</td>
-              <td className="tabular">{entry?.endTime ?? '–'}</td>
+              {entry && absenceLabel(entry.dayType) ? (
+                <td className="tabular" colSpan={2}>
+                  {absenceLabel(entry.dayType)}
+                </td>
+              ) : (
+                <>
+                  <td className="tabular">{entry?.startTime ?? '–'}</td>
+                  <td className="tabular">{entry?.endTime ?? '–'}</td>
+                </>
+              )}
               <td className="num tabular">{entry ? formatHours(entry.calculatedHours) : '–'}</td>
             </tr>
           ))}

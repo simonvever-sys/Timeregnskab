@@ -1,5 +1,6 @@
 import type * as XLSXType from 'xlsx';
 import type { TimeEntry } from '../types';
+import { absenceLabel } from '../utils/dayType';
 
 export type ExportRange = {
   kind: 'current-month' | 'last-month' | 'month' | 'period' | 'year' | 'all';
@@ -66,8 +67,8 @@ export async function buildWorkbook(entries: TimeEntry[]): Promise<XLSXType.Work
   const rows = entries.map((entry) => [
     displayDate(entry.date),
     weekday(entry.date),
-    entry.startTime,
-    entry.endTime,
+    absenceLabel(entry.dayType) ?? entry.startTime,
+    absenceLabel(entry.dayType) ? '' : entry.endTime,
     entry.calculatedHours,
     entry.notes,
   ]);

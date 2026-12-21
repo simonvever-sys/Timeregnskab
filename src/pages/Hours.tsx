@@ -1,3 +1,4 @@
+import { absenceLabel } from '../utils/dayType';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -99,7 +100,9 @@ export function Hours() {
                     {day.getDate()}/{day.getMonth() + 1}
                   </span>
                 </span>
-                {entry ? (
+                {entry && absenceLabel(entry.dayType) ? (
+                  <span className="ledger__missing">{absenceLabel(entry.dayType)}</span>
+                ) : entry ? (
                   <>
                     <span className="ledger__times tabular">
                       {entry.startTime}–{entry.endTime}

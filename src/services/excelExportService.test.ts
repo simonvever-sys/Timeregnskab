@@ -4,6 +4,7 @@ import type { TimeEntry } from '../types';
 const entry = (date: string, hours: number): TimeEntry => ({
   id: date,
   userId: 'u',
+  dayType: 'work',
   date,
   startTime: '08:00',
   endTime: '16:00',
