@@ -117,6 +117,7 @@ export async function createAbsence(input: {
   workplaceId: string;
   date: string;
   dayType: Exclude<DayType, 'work'>;
+  notes?: string;
 }): Promise<TimeEntry> {
   const { data, error } = await client()
     .from('time_entries')
@@ -127,7 +128,7 @@ export async function createAbsence(input: {
       start_time: '00:00',
       end_time: '00:00',
       calculated_hours: 0,
-      notes: '',
+      notes: input.notes ?? '',
       day_type: input.dayType,
     })
     .select()
@@ -137,19 +138,23 @@ export async function createAbsence(input: {
 }
 export async function updateEntry(
   id: string,
-  input: { startTime: string; endTime: string; notes?: string },
+  input: { startTime: string; endTime: string; notes?: string; dayType?: DayType },
 ): Promise<TimeEntry> {
-  const validation = validateEntryTimes(input.startTime, input.endTime);
-  if (validation) throw new Error(validation);
-  const hours = calculateWorkHours(input.startTime, input.endTime);
+  const dayType = input.dayType ?? 'work';
+  const absent = dayType !== 'work';
+  if (!absent) {
+    const validation = validateEntryTimes(input.startTime, input.endTime);
+    if (validation) throw new Error(validation);
+  }
+  const hours = absent ? 0 : calculateWorkHours(input.startTime, input.endTime);
   const { data, error } = await client()
     .from('time_entries')
     .update({
-      start_time: input.startTime,
-      end_time: input.endTime,
+      start_time: absent ? '00:00' : input.startTime,
+      end_time: absent ? '00:00' : input.endTime,
       calculated_hours: hours,
       notes: input.notes ?? '',
-      day_type: 'work',
+      day_type: dayType,
       updated_at: new Date().toISOString(),
     })
     .eq('id', id)
