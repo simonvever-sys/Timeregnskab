@@ -1,4 +1,4 @@
-import { Check, ExternalLink, LogOut, TriangleAlert } from 'lucide-react';
+import { Check, ExternalLink, LogOut, Plus, TriangleAlert } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppVersion } from '../components/AppVersion';
@@ -15,6 +15,7 @@ import {
 import { PushDevice } from '../components/PushDevice';
 import { getReminderSettings, saveReminderSettings } from '../services/notificationService';
 import { updateProfile } from '../services/profileService';
+import { archiveWorkplace, createWorkplace, updateWorkplace } from '../services/workplaceService';
 import { validReminderSettings } from '../services/reminderPlanner';
 import { applyAppearance, type AppearancePreferences, type ThemePreference } from '../utils/appearance';
 import '../styles/settings.css';
@@ -68,7 +69,8 @@ function SettingsSection({
 }
 
 export function Settings() {
-  const { user, profile, signOut, refreshProfile } = useAuth();
+  const { user, profile, signOut, refreshProfile, workplaces, activeWorkplace, setActiveWorkplace } =
+    useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState<SettingsForm>(EMPTY_FORM);
   const [enabled, setEnabled] = useState(false);
@@ -80,6 +82,10 @@ export function Settings() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const savedAppearance = useRef<AppearancePreferences | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newColor, setNewColor] = useState('#16a34a');
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const set = <K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -153,21 +159,25 @@ export function Settings() {
         const { error: authError } = await supabase.auth.updateUser({ email: form.email.trim() });
         if (authError) throw authError;
       }
+      // Personal settings belong to the person, job settings to the selected employer.
       await updateProfile(user.id, {
         full_name: form.name.trim(),
-        workplace: form.workplace.trim(),
         email: form.email.trim(),
-        usual_start_time: form.start,
-        usual_end_time: form.end,
         ...(profile?.timezone !== undefined && {
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || profile.timezone,
         }),
-        weekly_hours: Number(form.weekly),
-        work_days: form.days,
         theme: form.theme,
-        accent_color: form.color,
-        manager_email: form.manager.trim(),
       });
+      if (activeWorkplace)
+        await updateWorkplace(activeWorkplace.id, {
+          name: form.workplace.trim(),
+          accent_color: form.color,
+          manager_email: form.manager.trim(),
+          weekly_hours: Number(form.weekly),
+          work_days: form.days,
+          usual_start_time: form.start,
+          usual_end_time: form.end,
+        });
       await saveReminderSettings(user.id, {
         enabled,
         firstReminderMinutes: first,
@@ -208,6 +218,52 @@ export function Settings() {
     setEnabled(true);
   }
 
+  async function addWorkplace() {
+    setError('');
+    if (!user || !activeWorkplace) return;
+    if (!newName.trim()) return setError('Skriv navnet på arbejdsgiveren.');
+    setSaving(true);
+    try {
+      const created = await createWorkplace(
+        user.id,
+        {
+          name: newName,
+          accent_color: newColor,
+          manager_email: '',
+          weekly_hours: Number(activeWorkplace.weekly_hours),
+          work_days: activeWorkplace.work_days,
+          usual_start_time: activeWorkplace.usual_start_time,
+          usual_end_time: activeWorkplace.usual_end_time,
+        },
+        workplaces.length,
+      );
+      setActiveWorkplace(created.id);
+      await refreshProfile();
+      setAdding(false);
+      setNewName('');
+      setMessage(`${created.name} er tilføjet. Tjek arbejdstid og chefens e-mail herunder.`);
+    } catch (err) {
+      setError((err as Error).message || 'Arbejdsgiveren kunne ikke tilføjes.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeWorkplace() {
+    if (!activeWorkplace || workplaces.length < 2) return;
+    setSaving(true);
+    try {
+      await archiveWorkplace(activeWorkplace.id);
+      setConfirmRemove(false);
+      await refreshProfile();
+      setMessage('Arbejdsgiveren er fjernet. Dine registreringer er stadig gemt.');
+    } catch (err) {
+      setError((err as Error).message || 'Arbejdsgiveren kunne ikke fjernes.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function logout() {
     await signOut();
     navigate('/login');
@@ -220,14 +276,93 @@ export function Settings() {
         description="Dine oplysninger, arbejdstid, udseende og påmindelser."
       />
 
+      <SettingsSection
+        id="s-jobs"
+        title="Arbejdsgivere"
+        description="Du kan have flere. Alt herunder om arbejdstid, regnskab og farve gælder den, du har valgt."
+      >
+        <ul className="job-list">
+          {workplaces.map((w) => (
+            <li key={w.id}>
+              <button
+                type="button"
+                className={w.id === activeWorkplace?.id ? 'job-list__item is-active' : 'job-list__item'}
+                aria-pressed={w.id === activeWorkplace?.id}
+                onClick={() => {
+                  setActiveWorkplace(w.id);
+                  setConfirmRemove(false);
+                }}
+              >
+                <span className="job-dot" style={{ background: w.accent_color }} aria-hidden="true" />
+                <span className="job-list__name">{w.name}</span>
+                {w.id === activeWorkplace?.id && <span className="job-list__tag">Valgt</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {adding ? (
+          <div className="job-add">
+            <label>
+              Navn på arbejdsgiver
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
+            </label>
+            <div className="field-group">
+              <span className="field-label">Farve</span>
+              <AccentPicker value={newColor} onChange={setNewColor} />
+            </div>
+            <div className="job-add__actions">
+              <button
+                type="button"
+                className="primary-button"
+                disabled={saving}
+                onClick={() => void addWorkplace()}
+              >
+                Tilføj arbejdsgiver
+              </button>
+              <button type="button" className="secondary-button" onClick={() => setAdding(false)}>
+                Annullér
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="secondary-button" onClick={() => setAdding(true)}>
+            <Plus size={17} aria-hidden="true" /> Tilføj arbejdsgiver
+          </button>
+        )}
+        <label>
+          Navn på {activeWorkplace?.name ?? 'arbejdsgiveren'}
+          <input value={form.workplace} onChange={(e) => set('workplace', e.target.value)} />
+        </label>
+        <div className="field-group">
+          <span className="field-label">Farve</span>
+          <AccentPicker value={form.color} onChange={(color) => set('color', color)} />
+        </div>
+        {workplaces.length > 1 &&
+          (confirmRemove ? (
+            <div className="job-add__actions">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={saving}
+                onClick={() => void removeWorkplace()}
+              >
+                Ja, fjern {activeWorkplace?.name}
+              </button>
+              <button type="button" className="text-link" onClick={() => setConfirmRemove(false)}>
+                Behold
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="text-link" onClick={() => setConfirmRemove(true)}>
+              Fjern {activeWorkplace?.name}
+            </button>
+          ))}
+      </SettingsSection>
+
       <SettingsSection id="s-profile" title="Profil">
         <label>
           Fulde navn
           <input value={form.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" />
-        </label>
-        <label>
-          Arbejdsplads
-          <input value={form.workplace} onChange={(e) => set('workplace', e.target.value)} />
         </label>
         <label>
           E-mail
@@ -289,10 +424,6 @@ export function Settings() {
         <div className="field-group">
           <span className="field-label">Tema</span>
           <ThemePicker value={form.theme} onChange={(theme) => set('theme', theme)} />
-        </div>
-        <div className="field-group">
-          <span className="field-label">Accentfarve</span>
-          <AccentPicker value={form.color} onChange={(color) => set('color', color)} />
         </div>
       </SettingsSection>
 

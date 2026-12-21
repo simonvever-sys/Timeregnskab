@@ -420,3 +420,29 @@
     gap: 24px;
   }
 }
+
+/* Quiet shortcut for sick days and days off, so the main button stays the main action. */
+.today-panel__absence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: inherit;
+  opacity: 0.92;
+}
+
+.today-panel__absence button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

@@ -91,3 +91,77 @@
     margin-left: 280px;
   }
 }
+
+.push-device {
+  display: grid;
+  gap: 10px;
+  padding-block: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+
+/* ---------- Employers ---------- */
+
+.job-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-list__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: var(--bw) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.job-list__item.is-active {
+  border-color: var(--edge);
+  background: var(--accent-soft);
+}
+
+.job-list__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-list__tag {
+  color: var(--accent-text);
+  font-size: 13px;
+}
+
+.job-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.job-add {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: var(--bw) dashed var(--line-strong);
+  border-radius: var(--radius-panel);
+}
+
+.job-add__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

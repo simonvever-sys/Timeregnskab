@@ -1,3 +1,4 @@
+import { absenceLabel } from '../utils/dayType';
 import { ChevronLeft, ChevronRight, ClipboardCopy, Download, Mail, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +35,8 @@ const dayLabel = (date: string) => {
 const monthLabel = new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeric' });
 
 export function ReportPreview() {
-  const { user, profile } = useAuth();
+  const { user, profile, activeWorkplace } = useAuth();
+  const workplaceId = activeWorkplace?.id;
   const [mode, setMode] = useState<Mode>('week');
   const [weekAnchor, setWeekAnchor] = useState(() => new Date());
   const [monthAnchor, setMonthAnchor] = useState(
@@ -54,7 +56,7 @@ export function ReportPreview() {
   useEffect(() => {
     if (!user || !profile) return;
     const start = startOfISOWeek(weekAnchor);
-    getEntriesForWeek(user.id, dateKey(start), dateKey(addDays(start, 6)))
+    getEntriesForWeek(user.id, dateKey(start), dateKey(addDays(start, 6)), workplaceId)
       .then((entries) => setWeek(createWeeklyReport(entries, profile, weekAnchor)))
       .catch(() => setWeek(null));
   }, [user, profile, weekAnchor]);
@@ -63,7 +65,7 @@ export function ReportPreview() {
     if (!user || !profile) return;
     const from = dateKey(monthAnchor);
     const to = dateKey(new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + 1, 0));
-    getEntriesForWeek(user.id, from, to)
+    getEntriesForWeek(user.id, from, to, workplaceId)
       .then((entries) =>
         setMonth(createMonthlyReport(entries, profile, monthAnchor.getFullYear(), monthAnchor.getMonth())),
       )
@@ -278,8 +280,16 @@ function Timesheet({ kind, days, registered, expected, difference, missing, owne
           {rows.map(({ date, entry }) => (
             <tr key={date} className={entry ? '' : 'is-empty'}>
               <th scope="row">{dayLabel(date)}</th>
-              <td className="tabular">{entry?.startTime ?? '–'}</td>
-              <td className="tabular">{entry?.endTime ?? '–'}</td>
+              {entry && absenceLabel(entry.dayType) ? (
+                <td className="tabular" colSpan={2}>
+                  {absenceLabel(entry.dayType)}
+                </td>
+              ) : (
+                <>
+                  <td className="tabular">{entry?.startTime ?? '–'}</td>
+                  <td className="tabular">{entry?.endTime ?? '–'}</td>
+                </>
+              )}
               <td className="num tabular">{entry ? formatHours(entry.calculatedHours) : '–'}</td>
             </tr>
           ))}

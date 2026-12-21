@@ -1,12 +1,13 @@
-import { ArrowRight, Check, Pencil } from 'lucide-react';
+import { ArrowRight, Check, Pencil, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DayBar } from '../components/DayBar';
 import { WeekBars, type WeekBarDay } from '../components/WeekBars';
 import { useAuth } from '../context/AuthContext';
 import { getMonthSummary, getWeekSummary } from '../services/periodService';
-import { createEntry, getEntriesForWeek } from '../services/timeEntryService';
-import type { TimeEntry } from '../types';
+import { createAbsence, createEntry, deleteEntry, getEntriesForWeek } from '../services/timeEntryService';
+import type { DayType, TimeEntry } from '../types';
+import { absenceLabel } from '../utils/dayType';
 import { addDays, dateKey, getISOWeek, startOfISOWeek, toLocalDateString } from '../utils/date';
 import { formatDayMonth, formatHours, formatSigned, greetingForHour } from '../utils/format';
 import '../styles/dashboard.css';
@@ -14,10 +15,12 @@ import '../styles/dashboard.css';
 const SHORT_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
 const LONG_DAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
 
+const remove = (list: TimeEntry[], id: string) => list.filter((e) => e.id !== id);
 const upsert = (list: TimeEntry[], entry: TimeEntry) => [...list.filter((e) => e.date !== entry.date), entry];
 
 export function Dashboard() {
-  const { user, profile } = useAuth();
+  const { user, profile, activeWorkplace } = useAuth();
+  const workplaceId = activeWorkplace?.id;
   const [weekEntries, setWeekEntries] = useState<TimeEntry[]>([]);
   const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
   const [saving, setSaving] = useState(false);
@@ -28,16 +31,18 @@ export function Dashboard() {
   const weekStart = startOfISOWeek(now);
 
   useEffect(() => {
-    if (!user || !profile) return;
+    if (!user || !profile || !workplaceId) return;
+    setWeekEntries([]);
+    setMonthEntries([]);
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    getEntriesForWeek(user.id, dateKey(weekStart), dateKey(addDays(weekStart, 6)))
+    getEntriesForWeek(user.id, dateKey(weekStart), dateKey(addDays(weekStart, 6)), workplaceId)
       .then(setWeekEntries)
       .catch(() => {});
-    getEntriesForWeek(user.id, dateKey(monthStart), todayKey)
+    getEntriesForWeek(user.id, dateKey(monthStart), todayKey, workplaceId)
       .then(setMonthEntries)
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, profile, todayKey]);
+  }, [user, workplaceId, todayKey]);
 
   const today = weekEntries.find((entry) => entry.date === todayKey) ?? null;
   const usualStart = profile?.usual_start_time.slice(0, 5) ?? '';
@@ -63,6 +68,7 @@ export function Dashboard() {
           label: SHORT_DAYS[weekday - 1],
           name: LONG_DAYS[weekday - 1],
           hours: entry ? entry.calculatedHours : null,
+          note: entry ? (absenceLabel(entry.dayType) ?? undefined) : undefined,
           isToday: key === todayKey,
           to: `/register?date=${key}`,
         };
@@ -71,12 +77,13 @@ export function Dashboard() {
   }, [profile, weekEntries, todayKey]);
 
   async function registerUsualHours() {
-    if (!user || !profile) return;
+    if (!user || !profile || !workplaceId) return;
     setSaving(true);
     setSaveError('');
     try {
       const entry = await createEntry({
         userId: user.id,
+        workplaceId,
         date: todayKey,
         startTime: usualStart,
         endTime: usualEnd,
@@ -90,6 +97,37 @@ export function Dashboard() {
     }
   }
 
+  async function markDay(dayType: Exclude<DayType, 'work'>) {
+    if (!user || !workplaceId) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const entry = await createAbsence({ userId: user.id, workplaceId, date: todayKey, dayType });
+      setWeekEntries((list) => upsert(list, entry));
+      setMonthEntries((list) => upsert(list, entry));
+    } catch (error) {
+      setSaveError((error as Error).message || 'Dagen kunne ikke gemmes. Prøv igen.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function undoAbsence() {
+    if (!today) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      await deleteEntry(today.id);
+      setWeekEntries((list) => remove(list, today.id));
+      setMonthEntries((list) => remove(list, today.id));
+    } catch (error) {
+      setSaveError((error as Error).message || 'Kunne ikke fortryde. Prøv igen.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const todayAbsence = today ? absenceLabel(today.dayType) : null;
   const firstName = profile?.full_name.split(' ')[0];
   const progress =
     week && week.expectedHours > 0 ? Math.min(100, (week.registeredHours / week.expectedHours) * 100) : 0;
@@ -108,14 +146,31 @@ export function Dashboard() {
         <section className="today-panel" aria-labelledby="today-heading">
           <div className="today-panel__head">
             <h2 id="today-heading">I dag</h2>
-            {today && (
+            {today && !todayAbsence && (
               <span className="today-panel__status">
                 <Check size={15} strokeWidth={3} aria-hidden="true" /> Registreret
               </span>
             )}
           </div>
 
-          {today ? (
+          {today && todayAbsence ? (
+            <>
+              <p className="today-panel__figure today-panel__figure--empty">
+                {today.dayType === 'sick' ? 'Meldt syg i dag' : 'Fri i dag'}
+              </p>
+              <p className="today-panel__times">Ingen timer i dag, og du får ingen påmindelse.</p>
+              <div className="today-panel__actions">
+                <button type="button" className="secondary-button" onClick={undoAbsence} disabled={saving}>
+                  <Undo2 size={17} aria-hidden="true" /> Fortryd
+                </button>
+              </div>
+              {saveError && (
+                <p className="form-error" role="alert">
+                  {saveError}
+                </p>
+              )}
+            </>
+          ) : today ? (
             <>
               <p className="today-panel__figure numeral">
                 {formatHours(today.calculatedHours)}
@@ -147,6 +202,15 @@ export function Dashboard() {
                 <Link className="secondary-button" to={`/register?date=${todayKey}`}>
                   Andre tider
                 </Link>
+                <p className="today-panel__absence">
+                  Ingen timer i dag?
+                  <button type="button" onClick={() => markDay('sick')} disabled={saving}>
+                    Syg
+                  </button>
+                  <button type="button" onClick={() => markDay('off')} disabled={saving}>
+                    Fri
+                  </button>
+                </p>
               </div>
               {saveError && (
                 <p className="form-error" role="alert">

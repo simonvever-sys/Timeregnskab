@@ -1,5 +1,6 @@
 import type { Profile, TimeEntry } from '../types';
 import { addDays, dateKey, getISOWeek, startOfISOWeek } from '../utils/date';
+import { absenceLabel } from '../utils/dayType';
 import { formatHours, formatSigned } from '../utils/format';
 import { getMonthSummary, getWeekSummary, type PeriodSummary } from './periodService';
 
@@ -87,7 +88,9 @@ const textRow = (date: string, start: string, end: string, hoursText: string) =>
 export function reportTableLines(days: ReportDay[], total: number): string[] {
   const rule = '-'.repeat(RULE_WIDTH);
   const body = days.flatMap((day) => {
-    if (day.entry)
+    if (day.entry) {
+      const absence = absenceLabel(day.entry.dayType);
+      if (absence) return [`${dottedDate(day.date).padEnd(COLUMN_WIDTHS[0])}${absence}`];
       return [
         textRow(
           dottedDate(day.date),
@@ -96,6 +99,7 @@ export function reportTableLines(days: ReportDay[], total: number): string[] {
           formatHours(day.entry.calculatedHours),
         ),
       ];
+    }
     if (day.isMissing) return [`${dottedDate(day.date).padEnd(COLUMN_WIDTHS[0])}MANGLER REGISTRERING`];
     return [];
   });
@@ -159,7 +163,9 @@ export function reportHtml(report: WeeklyReport | MonthlyReport): string {
     .join('');
   const rows = report.days
     .flatMap((day) => {
-      if (day.entry)
+      if (day.entry) {
+        const absence = absenceLabel(day.entry.dayType);
+        if (absence) return [[dottedDate(day.date), absence, '', '']];
         return [
           [
             dottedDate(day.date),
@@ -168,6 +174,7 @@ export function reportHtml(report: WeeklyReport | MonthlyReport): string {
             formatHours(day.entry.calculatedHours),
           ],
         ];
+      }
       return day.isMissing ? [[dottedDate(day.date), 'MANGLER REGISTRERING', '', '']] : [];
     })
     .map(

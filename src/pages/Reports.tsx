@@ -13,7 +13,7 @@ import { getAllEntries, getEntriesForWeek } from '../services/timeEntryService';
 import '../styles/reports.css';
 
 export function Reports() {
-  const { user } = useAuth();
+  const { user, activeWorkplace } = useAuth();
   const [exportKind, setExportKind] = useState<ExportRange['kind']>('current-month');
   const [chosenMonth, setChosenMonth] = useState(() => {
     const d = new Date();
@@ -43,8 +43,8 @@ export function Reports() {
       const resolved = resolveExportRange(range);
       const raw =
         exportKind === 'all'
-          ? await getAllEntries(user.id)
-          : await getEntriesForWeek(user.id, resolved.from!, resolved.to!);
+          ? await getAllEntries(user.id, activeWorkplace?.id)
+          : await getEntriesForWeek(user.id, resolved.from!, resolved.to!, activeWorkplace?.id);
       const entries = filterAndSortEntries(raw, resolved);
       if (!entries.length) return setError('Der er ingen registrerede timer i den valgte periode.');
       await downloadWorkbook(entries, resolved.filename);

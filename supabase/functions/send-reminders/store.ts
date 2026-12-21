@@ -5,6 +5,7 @@ import {
   type PlannedReminder,
   type ReminderLogEntry,
   type ReminderUser,
+  combineSchedules,
 } from '../_shared/reminders.ts';
 import type { ReminderStore, SubscriptionRow } from './run.ts';
 
@@ -41,16 +42,34 @@ export function createSupabaseStore(db: SupabaseClient): ReminderStore {
           ),
         'profiles',
       ) as Array<{ id: string; work_days: number[]; usual_end_time: string; timezone: string | null }>;
+      const jobs = must(
+        await db
+          .from('workplaces')
+          .select('user_id, work_days, usual_end_time')
+          .is('archived_at', null)
+          .in(
+            'user_id',
+            settings.map((s) => s.user_id),
+          ),
+        'workplaces',
+      ) as Array<{ user_id: string; work_days: number[]; usual_end_time: string }>;
       const byId = new Map(profiles.map((p) => [p.id, p]));
       return settings.flatMap((s): ReminderUser[] => {
         const profile = byId.get(s.user_id);
         if (!profile) return [];
+        // Job settings live on the workplaces; the profile columns are only a fallback for old accounts.
+        const schedule =
+          combineSchedules(
+            jobs
+              .filter((job) => job.user_id === s.user_id)
+              .map((job) => ({ workDays: job.work_days, usualEndTime: job.usual_end_time })),
+          ) ?? { workDays: profile.work_days, usualEndTime: profile.usual_end_time };
         return [
           {
             userId: s.user_id,
             timeZone: profile.timezone || DEFAULT_TIME_ZONE,
-            workDays: profile.work_days,
-            usualEndTime: profile.usual_end_time,
+            workDays: schedule.workDays,
+            usualEndTime: schedule.usualEndTime,
             rules: {
               enabled: true,
               firstReminderMinutes: s.first_reminder_minutes,

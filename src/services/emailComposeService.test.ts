@@ -6,6 +6,7 @@ const profile: Pick<Profile, 'weekly_hours' | 'work_days'> = { weekly_hours: 37,
 const entry: TimeEntry = {
   id: '1',
   userId: 'u',
+  dayType: 'work',
   date: '2026-08-24',
   startTime: '08:00',
   endTime: '16:30',

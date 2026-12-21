@@ -20,6 +20,12 @@ function localDate(date: string): Date {
 function isWorkDay(date: Date, workDays: number[]): boolean {
   return workDays.includes(date.getDay() || 7);
 }
+/** Sick and off days are registered, but they are not worked and take the day out of the norm. */
+const isAbsence = (e: TimeEntry) => e.dayType !== 'work';
+const absentWorkDayCount = (entries: TimeEntry[], workDays: Date[]) => {
+  const keys = new Set(workDays.map(dateKey));
+  return new Set(entries.filter((e) => isAbsence(e) && keys.has(e.date)).map((e) => e.date)).size;
+};
 export function getWeekSummary(
   entries: TimeEntry[],
   profile: Pick<Profile, 'weekly_hours' | 'work_days'>,
@@ -28,13 +34,13 @@ export function getWeekSummary(
   const dates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const workDays = dates.filter((d) => isWorkDay(d, profile.work_days));
   const registeredDates = new Set(entries.map((e) => e.date));
+  const expected = expectedHoursForDays(profile, workDays.length - absentWorkDayCount(entries, workDays));
+  const hours = entries.reduce((s, e) => s + e.calculatedHours, 0);
   return {
-    registeredHours: round(entries.reduce((s, e) => s + e.calculatedHours, 0)),
-    expectedHours: round(expectedHoursForDays(profile, workDays.length)),
-    difference: round(
-      entries.reduce((s, e) => s + e.calculatedHours, 0) - expectedHoursForDays(profile, workDays.length),
-    ),
-    registeredDays: registeredDates.size,
+    registeredHours: round(hours),
+    expectedHours: round(expected),
+    difference: round(hours - expected),
+    registeredDays: new Set(entries.filter((e) => !isAbsence(e)).map((e) => e.date)).size,
     missingWorkDays: workDays.filter((d) => !registeredDates.has(dateKey(d))).length,
   };
 }
@@ -55,12 +61,12 @@ export function getMonthSummary(
   );
   const registeredDates = new Set(registered.map((e) => e.date));
   const hours = registered.reduce((s, e) => s + e.calculatedHours, 0);
-  const expected = expectedHoursForDays(profile, workDays.length);
+  const expected = expectedHoursForDays(profile, workDays.length - absentWorkDayCount(registered, workDays));
   return {
     registeredHours: round(hours),
     expectedHours: round(expected),
     difference: round(hours - expected),
-    registeredDays: registeredDates.size,
+    registeredDays: new Set(registered.filter((e) => !isAbsence(e)).map((e) => e.date)).size,
     missingWorkDays: workDays.filter((d) => !registeredDates.has(dateKey(d))).length,
   };
 }

@@ -18,7 +18,8 @@ const longDate = new Intl.DateTimeFormat('da-DK', {
 });
 
 export function RegisterHours() {
-  const { user, profile } = useAuth();
+  const { user, profile, activeWorkplace } = useAuth();
+  const workplaceId = activeWorkplace?.id;
   const [params] = useSearchParams();
   const date = params.get('date') || toLocalDateString();
   const returnTo = params.get('returnTo') || '/';
@@ -34,17 +35,18 @@ export function RegisterHours() {
   const [busy, setBusy] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !workplaceId) return;
     setBusy(true);
     setEntry(null);
     setError('');
     setMessage('');
-    getEntryByDate(user.id, date)
+    getEntryByDate(user.id, date, workplaceId)
       .then((found) => {
         setEntry(found);
         if (found) {
-          setStart(found.startTime);
-          setEnd(found.endTime);
+          const absent = found.dayType !== 'work';
+          setStart(absent ? usualStart : found.startTime);
+          setEnd(absent ? usualEnd : found.endTime);
           setNotes(found.notes);
         } else {
           setStart(usualStart);
@@ -55,7 +57,7 @@ export function RegisterHours() {
       .catch(() => setError('Dagens registrering kunne ikke hentes.'))
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, date]);
+  }, [user, date, workplaceId]);
 
   let hours = 0;
   try {
@@ -79,7 +81,16 @@ export function RegisterHours() {
         setEntry(await updateEntry(entry.id, { startTime: start, endTime: end, notes }));
         setMessage('Timerne er opdateret.');
       } else {
-        setEntry(await createEntry({ userId: user.id, date, startTime: start, endTime: end, notes }));
+        setEntry(
+          await createEntry({
+            userId: user.id,
+            workplaceId: workplaceId!,
+            date,
+            startTime: start,
+            endTime: end,
+            notes,
+          }),
+        );
         setMessage('Dagens timer er registreret.');
       }
     } catch (e) {
