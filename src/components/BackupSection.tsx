@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react';
 import { useState } from 'react';
+import { CloudBackupSection } from './CloudBackupSection';
 import { useAuth } from '../context/AuthContext';
 import { backupFilename, buildBackupCsv } from '../services/backupService';
 import { getAllEntries } from '../services/timeEntryService';
@@ -47,6 +48,8 @@ export function BackupSection() {
           {message}
         </p>
       )}
+      <hr className="backup__divider" />
+      <CloudBackupSection />
     </div>
   );
 }
