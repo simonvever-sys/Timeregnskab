@@ -1,6 +1,7 @@
 import { BookOpen, Check, ChevronRight, ExternalLink, LogOut, Plus, TriangleAlert } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BackupSection } from '../components/BackupSection';
 import { MadeBy } from '../components/MadeBy';
 import { AppVersion } from '../components/AppVersion';
 import { AccentPicker, ThemePicker } from '../components/AppearancePicker';
@@ -502,6 +503,10 @@ export function Settings() {
 
       <SettingsSection id="s-app" title="Appen">
         <AppVersion />
+      </SettingsSection>
+
+      <SettingsSection id="s-backup" title="Backup">
+        <BackupSection />
       </SettingsSection>
 
       <SettingsSection id="s-manual" title="Manual">

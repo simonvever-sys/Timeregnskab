@@ -135,6 +135,18 @@ const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'backup',
+    title: 'Backup af dine timer',
+    body: (
+      <p>
+        Dine timer ligger i skyen, men du kan altid hente en kopi. Gå til{' '}
+        <strong>Indstillinger → Backup</strong> og tryk på <strong>Hent backup</strong>. Du får én fil med
+        alle dine timer fra alle arbejdsgivere, som kan åbnes i Excel. Gem den et sikkert sted en gang
+        imellem.
+      </p>
+    ),
+  },
+  {
     id: 'update',
     title: 'Opdateringer',
     body: (
