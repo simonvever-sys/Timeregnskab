@@ -1,5 +1,5 @@
-import type { MonthlyReport, WeeklyReport } from './reportService';
-import { monthlyReportText, weeklyReportText } from './reportService';
+import type { MonthlyReport, PeriodReport, WeeklyReport } from './reportService';
+import { monthlyReportText, periodReportText, periodTitle, weeklyReportText } from './reportService';
 export interface ComposedEmail {
   recipient: string;
   subject: string;
@@ -16,6 +16,9 @@ export function composeMonthlyEmail(recipient: string, report: MonthlyReport): C
     new Date(report.year, report.month, 1),
   );
   return createEmail(recipient, `Timeregnskab – ${month}`, monthlyReportText(report));
+}
+export function composePeriodEmail(recipient: string, report: PeriodReport): ComposedEmail {
+  return createEmail(recipient, `Timeregnskab – ${periodTitle(report)}`, periodReportText(report));
 }
 export function createEmail(recipient: string, subject: string, body: string): ComposedEmail {
   if (!recipient.trim()) throw new Error('Du mangler at angive modtagerens e-mailadresse.');

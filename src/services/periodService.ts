@@ -70,6 +70,30 @@ export function getMonthSummary(
     missingWorkDays: workDays.filter((d) => !registeredDates.has(dateKey(d))).length,
   };
 }
+/** Any date range, for example a pay period. Working days after today do not count as missing or expected yet. */
+export function getRangeSummary(
+  entries: TimeEntry[],
+  profile: Pick<Profile, 'weekly_hours' | 'work_days'>,
+  from: string,
+  to: string,
+  today = new Date(),
+): PeriodSummary {
+  const registered = entries.filter((e) => e.date >= from && e.date <= to);
+  const lastKey = to < dateKey(today) ? to : dateKey(today);
+  const workDays: Date[] = [];
+  for (let d = localDate(from); dateKey(d) <= lastKey; d = addDays(d, 1))
+    if (isWorkDay(d, profile.work_days)) workDays.push(d);
+  const registeredDates = new Set(registered.map((e) => e.date));
+  const hours = registered.reduce((sum, e) => sum + e.calculatedHours, 0);
+  const expected = expectedHoursForDays(profile, workDays.length - absentWorkDayCount(registered, workDays));
+  return {
+    registeredHours: round(hours),
+    expectedHours: round(expected),
+    difference: round(hours - expected),
+    registeredDays: new Set(registered.filter((e) => !isAbsence(e)).map((e) => e.date)).size,
+    missingWorkDays: workDays.filter((d) => !registeredDates.has(dateKey(d))).length,
+  };
+}
 export function round(value: number): number {
   return Math.round(value * 100) / 100;
 }

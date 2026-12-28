@@ -2,7 +2,7 @@ import type { Profile, TimeEntry } from '../types';
 import { addDays, dateKey, getISOWeek, startOfISOWeek } from '../utils/date';
 import { absenceLabel } from '../utils/dayType';
 import { formatHours, formatSigned } from '../utils/format';
-import { getMonthSummary, getWeekSummary, type PeriodSummary } from './periodService';
+import { getMonthSummary, getRangeSummary, getWeekSummary, type PeriodSummary } from './periodService';
 
 type ReportProfile = Pick<Profile, 'weekly_hours' | 'work_days'>;
 
@@ -27,6 +27,15 @@ export interface MonthlyReport extends PeriodSummary {
   month: number;
   days: ReportDay[];
 }
+
+/** A pay period, or any other date range that is neither a week nor a calendar month. */
+export interface PeriodReport extends PeriodSummary {
+  type: 'period';
+  from: string;
+  to: string;
+  days: ReportDay[];
+}
+export type AnyReport = WeeklyReport | MonthlyReport | PeriodReport;
 
 function buildDay(date: string, entries: TimeEntry[], profile: ReportProfile, todayKey: string): ReportDay {
   const entry = entries.find((e) => e.date === date) ?? null;
@@ -69,6 +78,20 @@ export function createMonthlyReport(
     buildDay(dateKey(new Date(year, month, i + 1)), entries, profile, todayKey),
   );
   return { type: 'month', year, month, days, ...getMonthSummary(entries, profile, year, month, today) };
+}
+
+export function createPeriodReport(
+  entries: TimeEntry[],
+  profile: ReportProfile,
+  from: string,
+  to: string,
+  today = new Date(),
+): PeriodReport {
+  const todayKey = dateKey(today);
+  const days: ReportDay[] = [];
+  for (let d = new Date(`${from}T12:00:00`); dateKey(d) <= to; d = addDays(d, 1))
+    days.push(buildDay(dateKey(d), entries, profile, todayKey));
+  return { type: 'period', from, to, days, ...getRangeSummary(entries, profile, from, to, today) };
 }
 
 /** "2026-08-24" -> "24.08.2026" */
@@ -156,6 +179,22 @@ export function monthlyReportText(report: MonthlyReport): string {
   ].join('\n');
 }
 
+export const periodTitle = (report: PeriodReport) =>
+  `Lønperiode ${dottedDate(report.from)} – ${dottedDate(report.to)}`;
+
+export function periodReportText(report: PeriodReport): string {
+  return [
+    periodTitle(report),
+    '',
+    `Registrerede arbejdsdage: ${report.registeredDays}`,
+    `Manglende registreringer: ${report.missingWorkDays}`,
+    `Forventede timer: ${formatHours(report.expectedHours)}`,
+    `Difference: ${formatSigned(report.difference)} timer`,
+    '',
+    ...reportTableLines(report.days, report.registeredHours),
+  ].join('\n');
+}
+
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -163,11 +202,13 @@ const escapeHtml = (value: string) =>
  * The same report as a real HTML table with inline styles, for pasting into Gmail/Outlook/Apple Mail
  * (a mailto: link can only carry plain text).
  */
-export function reportHtml(report: WeeklyReport | MonthlyReport): string {
+export function reportHtml(report: AnyReport): string {
   const title =
     report.type === 'week'
       ? `Uge ${report.weekNumber} / ${report.startDate.slice(0, 4)}`
-      : `Månedsregnskab – ${monthTitle(report)}`;
+      : report.type === 'period'
+        ? periodTitle(report)
+        : `Månedsregnskab – ${monthTitle(report)}`;
   const cell = 'padding:6px 12px;border:1px solid #c4c9d4;';
   const shown = report.days.filter(isShownInReport);
   const hasNotes = shown.some((day) => day.entry && oneLineNote(day.entry.notes));
@@ -215,5 +256,9 @@ export function reportHtml(report: WeeklyReport | MonthlyReport): string {
 }
 
 /** Plain text of the report body, same as what the mail contains. */
-export const reportPlainText = (report: WeeklyReport | MonthlyReport): string =>
-  report.type === 'week' ? weeklyReportText(report) : monthlyReportText(report);
+export const reportPlainText = (report: AnyReport): string =>
+  report.type === 'week'
+    ? weeklyReportText(report)
+    : report.type === 'period'
+      ? periodReportText(report)
+      : monthlyReportText(report);

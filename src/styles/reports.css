@@ -150,3 +150,17 @@
   max-width: 22ch;
   overflow-wrap: anywhere;
 }
+
+.pay-period {
+  display: grid;
+  gap: 8px;
+}
+
+.pay-period__form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: var(--bw) solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
