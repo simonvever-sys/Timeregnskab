@@ -11,6 +11,8 @@ const workplace = (id: string, name: string): Workplace => ({
   weekly_hours: 20,
   work_days: [2, 4],
   usual_start_time: '10:00:00',
+  pay_start_day: 1,
+  pay_end_day: 31,
   usual_end_time: '14:00:00',
   sort_order: 0,
   archived_at: null,

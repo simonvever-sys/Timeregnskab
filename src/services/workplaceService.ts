@@ -10,7 +10,8 @@ export type WorkplaceInput = Pick<
   | 'work_days'
   | 'usual_start_time'
   | 'usual_end_time'
->;
+> &
+  Partial<Pick<Workplace, 'pay_start_day' | 'pay_end_day'>>;
 
 const activeKey = (userId: string) => `timeregnskab:active-workplace:${userId}`;
 

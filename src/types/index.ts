@@ -34,6 +34,9 @@ export interface Workplace {
   work_days: number[];
   usual_start_time: string;
   usual_end_time: string;
+  /** Pay period: starts on this day of the month and ends on pay_end_day. 1 and 31 is the calendar month. */
+  pay_start_day: number;
+  pay_end_day: number;
   sort_order: number;
   archived_at: string | null;
   created_at: string;

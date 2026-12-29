@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createPeriodReport,
+  periodReportText,
   reportTableLines,
   createMonthlyReport,
   createWeeklyReport,
@@ -160,5 +162,53 @@ describe('notes and days off in the report', () => {
     const text = reportTableLines([day('2026-12-15', '', 'off'), day('2026-12-16', '')], 8).join('\n');
     expect(text).not.toContain('15.12.2026');
     expect(text).toContain('16.12.2026');
+  });
+});
+
+describe('pay period report', () => {
+  const profile = { weekly_hours: 37.5, work_days: [1, 2, 3, 4, 5] };
+  const base = {
+    id: 'x',
+    userId: 'u',
+    dayType: 'work' as const,
+    startTime: '08:00',
+    endTime: '16:00',
+    calculatedHours: 8,
+    notes: '',
+    createdAt: '',
+    updatedAt: '',
+  };
+  it('covers exactly the chosen days and only counts hours inside them', () => {
+    const entries = [
+      { ...base, date: '2026-11-19' },
+      { ...base, date: '2026-11-20' },
+      { ...base, date: '2026-12-19' },
+      { ...base, date: '2026-12-20' },
+    ];
+    const report = createPeriodReport(
+      entries,
+      profile,
+      '2026-11-20',
+      '2026-12-19',
+      new Date('2027-01-05T12:00:00'),
+    );
+    expect(report.days[0].date).toBe('2026-11-20');
+    expect(report.days.at(-1)?.date).toBe('2026-12-19');
+    expect(report.days).toHaveLength(30);
+    expect(report.registeredHours).toBe(16);
+    expect(report.registeredDays).toBe(2);
+    // 21 working days in the period; one registered (19 Dec is a Saturday)
+    expect(report.missingWorkDays).toBe(20);
+    expect(report.expectedHours).toBe(157.5);
+  });
+  it('writes the period in the mail', () => {
+    const report = createPeriodReport(
+      [],
+      profile,
+      '2026-11-20',
+      '2026-12-19',
+      new Date('2026-11-01T12:00:00'),
+    );
+    expect(periodReportText(report)).toContain('Lønperiode 20.11.2026 – 19.12.2026');
   });
 });
